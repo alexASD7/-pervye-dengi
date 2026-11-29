@@ -8,11 +8,17 @@
 <style>
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
 .kp div{border:1px solid var(--ln,#ddd);border-radius:12px;padding:12px}.kp b{display:block;font-size:22px}.kp span{font-size:13px;opacity:.75}
-.tw{overflow-x:auto;margin:12px 0}.tw table{border-collapse:collapse;min-width:900px;font-size:14px}
-.tw th,.tw td{border-bottom:1px solid var(--ln,#ddd);padding:8px 6px;text-align:left;vertical-align:top}
-.tw th{position:sticky;top:0;background:var(--bg,#fff)}.mut{opacity:.65;font-size:12px}
-.bad{color:#b3261e}.ok{color:#1b7f3b}.sm2{padding:4px 8px;font-size:13px;border-radius:8px;border:1px solid currentColor;background:none;cursor:pointer}
-#q{width:100%;max-width:360px;padding:8px 10px;border-radius:8px;border:1px solid var(--ln,#ccc)}
+.tw{overflow-x:auto;margin:12px 0 28px}.tw table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+.tw th,.tw td{border-bottom:1px solid var(--ln,#ddd);padding:9px 8px;text-align:left;vertical-align:top}
+.tw th{font-weight:600;font-size:13px;opacity:.8}
+tr.rw{cursor:pointer}tr.rw:hover td{background:rgba(127,127,127,.08)}
+.mut{opacity:.65;font-size:12px}.bad{color:#b3261e}.ok{color:#1b7f3b}.wt{color:#a66300}
+.sm2{padding:6px 10px;font-size:13px;border-radius:8px;border:1px solid currentColor;background:none;cursor:pointer;margin:4px 6px 0 0;color:inherit}
+#q{width:100%;max-width:360px;padding:9px 10px;border-radius:8px;border:1px solid var(--ln,#ccc);margin-top:6px}
+.bk{display:inline-block;margin:6px 0 12px;cursor:pointer;text-decoration:underline;background:none;border:0;color:inherit;font-size:15px;padding:0}
+.pf{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 24px;margin:8px 0 20px}
+.pf div{padding:6px 0;border-bottom:1px solid var(--ln,#eee)}.pf span{display:block;font-size:12px;opacity:.65}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;border:1px solid currentColor}
 </style>
 </head><body>
 <div class="t"><div class="w"><a class="lg" href="/">Архитектор будущего</a><button class="out" id="out" type="button" hidden>Выйти</button></div></div>
@@ -20,57 +26,86 @@
 <section id="lg"><div class="w fmw"><h1>Кабинет владельца</h1><p>Все партнёры, продажи и выплаты партнёрской программы.</p>
 <label class="fld"><span>Ключ владельца</span><input id="k" type="password" autocomplete="off"></label>
 <button class="btn" type="button" id="go">Войти</button><p class="err" id="e" role="status"></p></div></section>
-<section id="cab" hidden><div class="w">
-<h1>Партнёрская программа</h1><p class="mut" id="sy"></p>
-<div class="kp" id="kp"></div>
-<h2>Партнёры</h2><input id="q" placeholder="Поиск: имя, почта, код">
-<div class="tw"><table><thead><tr><th>Партнёр</th><th>Код</th><th>Переходы / оплата</th><th>Продажи</th><th>Ждёт 14 дней</th><th>К выплате</th><th>Выплачено</th><th>Получатель</th><th>Маркировка</th><th>Статус</th></tr></thead><tbody id="pt"></tbody></table></div>
-<h2 class="mt">Выплаты</h2>
-<div class="tw"><table><thead><tr><th>Дата продажи</th><th>Выплата ушла</th><th>Дней от продажи</th><th>Партнёр</th><th>Сумма</th><th>Статус</th><th>Номер в ЮKassa</th></tr></thead><tbody id="yt"></tbody></table></div>
-<div id="er"></div>
-</div></section>
+<section id="ls" hidden><div class="w"></div></section>
+<section id="pp" hidden><div class="w"></div></section>
 </main>
 <script>
 (function(){"use strict";
-var K="pd-owner",key=null,D=null;
+var K="pd-owner",key=null,L=null;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function rub(n){return Math.round(n||0).toLocaleString("ru-RU")+" ₽"}
-function dt(t){if(!t)return"—";var d=new Date(t);return("0"+d.getDate()).slice(-2)+"."+("0"+(d.getMonth()+1)).slice(-2)+"."+d.getFullYear()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function d0(t){if(!t)return"—";var d=new Date(t);return("0"+d.getDate()).slice(-2)+"."+("0"+(d.getMonth()+1)).slice(-2)+"."+d.getFullYear()}
+function dt(t){if(!t)return"—";var d=new Date(t);return d0(t)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
 function get(){try{return localStorage.getItem(K)}catch(e){return null}}
 function put(v){try{localStorage.setItem(K,v)}catch(e){}}
 function del(){try{localStorage.removeItem(K)}catch(e){}}
-var PST={pending:"в пути",requested:"в пути",succeeded:"в пути",paid:"выплачено",canceled:"не прошла"};
-function load(k,silent){
-  $("e").textContent=silent?"":"Загружаю…";
-  fetch("/pay/partner/owner",{headers:{"X-Owner-Key":k},cache:"no-store"}).then(function(r){if(r.status===403)throw 1;return r.json()}).then(function(j){
-    key=k;put(k);D=j;$("lg").hidden=true;$("cab").hidden=false;$("out").hidden=false;draw();
-  }).catch(function(x){$("lg").hidden=false;$("cab").hidden=true;$("e").textContent=x===1?"Ключ не подошёл.":"Нет связи с сервером.";if(x===1)del()});
+var SS={hold:["ждёт 14 дней","wt"],ready:["к выплате","wt"],requested:["выплачивается","wt"],paid:["выплачено","ok"],refunded:["возврат покупателю","bad"]};
+var PS={pending:["в пути","wt"],requested:["в пути","wt"],succeeded:["в пути","wt"],paid:["выплачено","ok"],canceled:["не прошла","bad"]};
+var TAX={npd:"самозанятый",ip:"ИП",none:"пока без статуса",abroad:"другой вариант"};
+var PR={million:"Миллион без своего продукта",dengi:"Первые деньги",kapital:"Первый капитал"};
+function tag(m,s){var x=m[s]||[s,""];return'<span class="tag '+x[1]+'">'+esc(x[0])+"</span>"}
+function api(q){return fetch("/pay/partner/owner"+(q||""),{headers:{"X-Owner-Key":key},cache:"no-store"}).then(function(r){if(r.status===403)throw 1;return r.json()})}
+function show(id){["lg","ls","pp"].forEach(function(x){$(x).hidden=x!==id});$("out").hidden=id==="lg";window.scrollTo(0,0)}
+function login(k,silent){key=k;$("e").textContent=silent?"":"Загружаю…";
+  api().then(function(j){put(k);L=j;route()}).catch(function(x){key=null;show("lg");$("e").textContent=x===1?"Ключ не подошёл.":"Нет связи с сервером.";if(x===1)del()})}
+function route(){var m=location.hash.match(/^#p\/([a-z0-9_-]+)$/);if(m)partner(m[1]);else list()}
+
+/* ---------- список партнёров ---------- */
+function list(){
+  var t=L.totals,h='<h1>Партнёрская программа</h1><p class="mut">Сверка с ЮKassa: '+(L.sync?dt(Date.parse(L.sync)):"ещё не было")+(L.partnerOpen?" · программа открыта":" · программа пока закрыта для новых партнёров")+' · <button class="bk" id="rf">обновить</button></p>';
+  h+='<div class="kp">'+[["Партнёров",t.partners],["Продаж",t.sales],["Выручка по ссылкам",rub(t.revenue)],["Ждёт 14 дней",rub(t.hold)],["К выплате",rub(t.ready+t.inPayout)],["Выплачено партнёрам",rub(t.paid)]].map(function(x){return"<div><b>"+esc(x[1])+"</b><span>"+esc(x[0])+"</span></div>"}).join("")+"</div>";
+  h+='<h2>Партнёры</h2><p class="mut">Нажми на партнёра, чтобы открыть его страницу.</p><input id="q" placeholder="Поиск: имя, почта, код">';
+  h+='<div class="tw"><table><thead><tr><th>Партнёр</th><th>Вступил</th><th>Переходы</th><th>Продажи</th><th>Начислено</th><th>Выплачено</th><th>Ждёт выплаты</th><th>Получатель</th><th>Статус</th></tr></thead><tbody id="pt"></tbody></table></div>';
+  $("ls").firstChild.innerHTML=h;show("ls");drawList();
+  $("q").addEventListener("input",drawList);$("rf").addEventListener("click",function(){api().then(function(j){L=j;list()})});
 }
-function draw(){
-  var t=D.totals,q=($("q").value||"").trim().toLowerCase();
-  $("sy").textContent="Сверка с ЮKassa: "+(D.sync?dt(Date.parse(D.sync)):"ещё не было")+(D.partnerOpen?" · программа открыта":" · программа пока закрыта для новых партнёров");
-  $("kp").innerHTML=[["Партнёров",t.partners],["Продаж",t.sales],["Выручка по ссылкам",rub(t.revenue)],["Ждёт 14 дней",rub(t.hold)],["К выплате",rub(t.ready)],["В пути",rub(t.inPayout)],["Выплачено партнёрам",rub(t.paid)]].map(function(x){return"<div><b>"+esc(x[1])+"</b><span>"+esc(x[0])+"</span></div>"}).join("");
-  $("pt").innerHTML=D.partners.filter(function(p){return!q||(p.name+" "+p.email+" "+p.code).toLowerCase().indexOf(q)>=0}).map(function(p){
-    var y=p.payee,rc=y?(esc(y.fio)+'<div class="mut">'+(y.status==="ip"?"ИП":"самозанятый")+", "+esc(y.card||"")+(y.cardOk?"":' <span class="bad">карта не принята</span>')+(y.holdUntil>Date.now()?"<br>новая карта, выплаты с "+dt(y.holdUntil):"")+"</div>"):'<span class="mut">нет реквизитов</span>';
-    var mk=p.erid?'<span class="ok">готово</span><div class="mut">'+esc(p.erid)+"</div>":'<button class="sm2" data-erid="'+esc(p.code)+'">Вписать erid</button>';
-    var st=(p.test?'<div class="mut">тестовый</div>':"")+(p.paused?'<span class="bad">пауза</span><div class="mut">'+esc(p.pauseNote)+'</div><button class="sm2" data-un="'+esc(p.code)+'">Снять паузу</button>':'<span class="ok">активен</span><br><button class="sm2" data-pa="'+esc(p.code)+'">Пауза</button>');
-    return"<tr><td><b>"+esc(p.name)+'</b><div class="mut">'+esc(p.email)+(p.tg?" · "+esc(p.tg):"")+(p.tgConnected?" · Telegram подключён":"")+"<br>с "+dt(p.created)+(p.inn?" · ИНН "+esc(p.inn):"")+"</div></td><td>"+esc(p.code)+"</td><td>"+p.clicks+" / "+p.payOpen+"</td><td>"+p.salesCount+(p.refunds?'<div class="mut">возвратов: '+p.refunds+"</div>":"")+'<div class="mut">'+rub(p.revenue)+"</div></td><td>"+rub(p.hold)+"</td><td>"+rub(p.ready)+(p.inPayout?'<div class="mut">в пути '+rub(p.inPayout)+"</div>":"")+"</td><td>"+rub(p.paid)+"</td><td>"+rc+"</td><td>"+mk+"</td><td>"+st+"</td></tr>";
-  }).join("")||'<tr><td colspan="10" class="mut">Партнёров пока нет.</td></tr>';
-  $("yt").innerHTML=D.payouts.map(function(x){return"<tr><td>"+dt(x.saleAt)+"</td><td>"+dt(x.paidAt||x.requestedAt)+"</td><td>"+(x.daysFromSale==null?"—":x.daysFromSale)+"</td><td>"+esc(x.code)+"</td><td>"+rub(x.amount)+'</td><td class="'+(x.status==="paid"?"ok":x.status==="canceled"?"bad":"")+'">'+esc(PST[x.status]||x.status)+(x.note?'<div class="mut">'+esc(x.note)+"</div>":"")+'</td><td class="mut">'+esc(x.id)+"</td></tr>"}).join("")||'<tr><td colspan="7" class="mut">Выплат пока нет.</td></tr>';
-  $("er").innerHTML=D.errors.length?'<h2 class="mt">Ошибки выплат</h2><ul class="rules">'+D.errors.map(function(e){return"<li>"+esc(e.k)+": "+esc(e.v)+"</li>"}).join("")+"</ul>":"";
+function drawList(){
+  var q=($("q").value||"").trim().toLowerCase();
+  $("pt").innerHTML=L.partners.filter(function(p){return!q||(p.name+" "+p.email+" "+p.code).toLowerCase().indexOf(q)>=0}).map(function(p){
+    var wait=p.hold+p.ready+p.inPayout;
+    return'<tr class="rw" data-p="'+esc(p.code)+'"><td><b>'+esc(p.name)+'</b><div class="mut">'+esc(p.email)+" · код "+esc(p.code)+(p.test?" · тестовый":"")+"</div></td><td>"+d0(p.created)+"</td><td>"+p.clicks+"</td><td>"+p.salesCount+(p.refunds?'<div class="mut">возвратов: '+p.refunds+"</div>":"")+"</td><td>"+rub(p.hold+p.ready+p.inPayout+p.paid)+"</td><td>"+rub(p.paid)+"</td><td>"+rub(wait)+"</td><td>"+(p.payee?(p.payee.cardOk?'<span class="ok">есть</span>':'<span class="bad">карта не принята</span>'):'<span class="mut">нет</span>')+"</td><td>"+(p.paused?'<span class="bad">пауза</span>':'<span class="ok">активен</span>')+(p.erid?"":'<div class="mut">нет маркировки</div>')+"</td></tr>";
+  }).join("")||'<tr><td colspan="9" class="mut">Партнёров пока нет.</td></tr>';
 }
-function act(body){fetch("/pay/partner/owner",{method:"POST",headers:{"X-Owner-Key":key,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(){load(key,true)})}
-document.addEventListener("click",function(e){var b=e.target;if(!b.getAttribute)return;
-  if(b.getAttribute("data-erid")){var v=prompt("erid для партнёра "+b.getAttribute("data-erid")+" (из ОРД):");if(v)act({action:"erid",nick:b.getAttribute("data-erid"),erid:v.trim()})}
-  if(b.getAttribute("data-pa")&&confirm("Поставить выплаты партнёра на паузу?"))act({action:"pause",nick:b.getAttribute("data-pa")});
-  if(b.getAttribute("data-un")&&confirm("Снять паузу? Накопленные выплаты уйдут в течение часа."))act({action:"unpause",nick:b.getAttribute("data-un")});
-});
-$("go").addEventListener("click",function(){load($("k").value.trim())});
-$("k").addEventListener("keydown",function(e){if(e.key==="Enter")load($("k").value.trim())});
-$("q").addEventListener("input",function(){if(D)draw()});
-$("out").addEventListener("click",function(){del();key=null;location.reload()});
-if(get())load(get(),true);
+
+/* ---------- страница партнёра ---------- */
+function partner(code){
+  $("pp").firstChild.innerHTML='<button class="bk" id="bk">← Все партнёры</button><p>Загружаю…</p>';show("pp");
+  $("bk").addEventListener("click",function(){location.hash=""});
+  api("?nick="+encodeURIComponent(code)).then(function(j){drawPartner(j)}).catch(function(){$("pp").firstChild.innerHTML='<button class="bk" onclick="location.hash=\'\'">← Все партнёры</button><p>Партнёр не найден.</p>'});
+}
+function drawPartner(j){
+  var p=j.partner,y=j.payee,s=j.sales,now=Date.now();
+  var sum=function(st){return s.filter(function(x){return st.indexOf(x.status)>=0}).reduce(function(a,x){return a+(x.commission||0)},0)};
+  var ok=s.filter(function(x){return x.status!=="refunded"});
+  var h='<button class="bk" id="bk">← Все партнёры</button><h1>'+esc(p.name)+'</h1><p>'+(p.paused?'<span class="tag bad">выплаты на паузе</span> <span class="mut">'+esc(p.pauseNote)+"</span>":'<span class="tag ok">активен</span>')+(p.test?' <span class="tag">тестовый</span>':"")+"</p>";
+  h+='<div class="kp">'+[["Продаж",ok.length],["Возвратов",s.length-ok.length],["Начислено всего",rub(sum(["hold","ready","requested","paid"]))],["Выплачено",rub(sum(["paid"]))],["Ждёт 14 дней",rub(sum(["hold"]))],["К выплате и в пути",rub(sum(["ready","requested"]))]].map(function(x){return"<div><b>"+esc(x[1])+"</b><span>"+esc(x[0])+"</span></div>"}).join("")+"</div>";
+  h+='<h2>Данные партнёра</h2><div class="pf">'+[["Код",p.code],["Почта",p.email],["Telegram",(p.tg||"—")+(p.tgConnected?" · уведомления подключены":" · уведомления не подключены")],["Где живёт",p.country||"—"],["Статус в анкете",TAX[p.tax]||p.tax||"—"],["ИНН из анкеты",p.inn||"—"],["Вступил",dt(p.created)],["Ссылка",p.link],["Маркировка",p.erid?"erid "+p.erid:"нет — ссылка не выдана"]].map(function(x){return"<div><span>"+esc(x[0])+"</span>"+esc(x[1])+"</div>"}).join("")+"</div>";
+  h+='<p><button class="sm2" id="a-erid">'+(p.erid?"Изменить erid":"Вписать erid")+'</button><button class="sm2" id="a-pause">'+(p.paused?"Снять паузу":"Поставить выплаты на паузу")+"</button></p>";
+  h+='<h2 class="mt">Получатель выплат</h2>';
+  h+=y?'<div class="pf">'+[["ФИО",y.fio],["ИНН",y.inn],["Статус",TAX[y.status]||y.status],["Карта",(y.card||"—")+(y.cardOk?"":" — банк не принял, ждём новую")],["Принял условия",dt(y.agreedAt)],["Выплаты на эту карту",y.holdUntil>now?"начнутся "+dt(y.holdUntil)+" (карта недавно изменена)":"идут"]].map(function(x){return"<div><span>"+esc(x[0])+"</span>"+esc(x[1])+"</div>"}).join("")+"</div>":'<p class="mut">Реквизитов пока нет: начисления копятся и уйдут сразу после того, как партнёр добавит и подтвердит реквизиты.</p>';
+  var wait=s.filter(function(x){return x.status==="hold"||x.status==="ready"||x.status==="requested"});
+  h+='<h2 class="mt">Ожидают выплаты</h2>';
+  h+=wait.length?'<div class="tw"><table><thead><tr><th>Продажа</th><th>Сумма партнёру</th><th>Статус</th><th>Когда уйдёт выплата</th></tr></thead><tbody>'+wait.map(function(x){return"<tr><td>"+dt(x.paidAt)+"</td><td>"+rub(x.commission)+"</td><td>"+tag(SS,x.status)+"</td><td>"+(x.status==="hold"?d0(x.readyAt)+" (через "+Math.max(0,Math.ceil((x.readyAt-now)/86400000))+" дн.)":x.status==="ready"?(y&&y.cardOk?"в ближайший час":"после добавления реквизитов"):"в пути")+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="mut">Ничего не ждёт выплаты.</p>';
+  h+='<h2 class="mt">Продажи</h2>';
+  h+=s.length?'<div class="tw"><table><thead><tr><th>Дата оплаты</th><th>Продукт</th><th>Покупатель</th><th>Цена</th><th>Партнёру</th><th>Статус</th><th>Выплата</th></tr></thead><tbody>'+s.map(function(x){return"<tr><td>"+dt(x.paidAt)+"</td><td>"+esc(PR[x.product]||x.product||"—")+"</td><td>"+esc(x.buyer)+"</td><td>"+rub(x.amount)+"</td><td>"+rub(x.commission)+"</td><td>"+tag(SS,x.status)+"</td><td>"+(x.payoutAt?dt(x.payoutAt):'<span class="mut">—</span>')+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="mut">Продаж пока нет.</p>';
+  h+='<h2 class="mt">Выплаты</h2>';
+  h+=j.payouts.length?'<div class="tw"><table><thead><tr><th>Отправлена</th><th>Зачислена</th><th>Сумма</th><th>Статус</th><th>Номер в ЮKassa</th></tr></thead><tbody>'+j.payouts.map(function(x){return"<tr><td>"+dt(x.requested_at)+"</td><td>"+dt(x.paid_at)+"</td><td>"+rub(x.amount)+"</td><td>"+tag(PS,x.status)+(x.note?'<div class="mut">'+esc(x.note)+"</div>":"")+'</td><td class="mut">'+esc(x.id)+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="mut">Выплат пока не было.</p>';
+  h+='<h2 class="mt">По дням</h2>';
+  h+=j.days.length?'<div class="tw"><table><thead><tr><th>День</th><th>Переходы по ссылке</th><th>Открыли оплату</th><th>Продажи</th></tr></thead><tbody>'+j.days.map(function(x){return"<tr><td>"+esc(x.day.split("-").reverse().join("."))+"</td><td>"+(x.click||0)+"</td><td>"+(x.pay_open||0)+"</td><td>"+(x.sales||0)+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="mut">Переходов пока не было.</p>';
+  $("pp").firstChild.innerHTML=h;
+  $("bk").addEventListener("click",function(){location.hash=""});
+  $("a-erid").addEventListener("click",function(){var v=prompt("erid для партнёра "+p.code+" (из ОРД):",p.erid||"");if(v)act({action:"erid",nick:p.code,erid:v.trim()},p.code)});
+  $("a-pause").addEventListener("click",function(){if(confirm(p.paused?"Снять паузу? Накопленные выплаты уйдут в течение часа.":"Поставить выплаты партнёра на паузу?"))act({action:p.paused?"unpause":"pause",nick:p.code},p.code)});
+}
+function act(body,code){fetch("/pay/partner/owner",{method:"POST",headers:{"X-Owner-Key":key,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(){api().then(function(j){L=j});partner(code)})}
+
+document.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest("tr.rw");if(r)location.hash="p/"+r.getAttribute("data-p")});
+window.addEventListener("hashchange",function(){if(key&&L)route()});
+$("go").addEventListener("click",function(){login($("k").value.trim())});
+$("k").addEventListener("keydown",function(e){if(e.key==="Enter")login($("k").value.trim())});
+$("out").addEventListener("click",function(){del();key=null;location.hash="";location.reload()});
+if(get())login(get(),true);else show("lg");
 })();
 </script>
 </body></html>
