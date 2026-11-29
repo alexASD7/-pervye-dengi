@@ -29,6 +29,56 @@ function join(){
   }).catch(function(){b.disabled=false;e.textContent="Нет связи с сервером. Проверь интернет и попробуй ещё раз."});
 }
 
+/* ---------- реквизиты для выплат (ЮKassa «Выплаты») ---------- */
+var CARD={token:"",mask:""};
+function payeeHtml(j){
+  var y=j.payee,h='<h2 class="mt">Реквизиты для выплат</h2>';
+  if(y&&y.cardOk){
+    h+='<p>Получатель: <b>'+esc(y.fio)+'</b>, '+(y.status==="ip"?"ИП":"самозанятый")+'. Карта: <b>'+esc(y.card||"добавлена")+'</b>. Выплаты уходят на неё автоматически на 15-й день после каждой оплаты.</p>';
+    if(y.status==="npd")h+='<p class="note" style="color:var(--tx)">После каждой выплаты выбей чек в приложении «Мой налог»: доход от индивидуального предпринимателя, ИНН '+'910214902670'+', услуга «Партнёрское вознаграждение», сумма — как в выплате. Это обязанность самозанятого, займёт минуту.</p>';
+    else h+='<p class="note" style="color:var(--tx)">Учитывай каждую выплату как доход ИП по своему налоговому режиму.</p>';
+    h+='<p><button class="b2 lt" type="button" id="y-edit">Изменить реквизиты</button></p><div id="y-form" hidden>'+payeeForm(y)+'</div>';
+  }else{
+    if(y&&!y.cardOk)h+='<p class="note" style="color:var(--tx)">Последняя выплата не прошла: банк не принял карту. Добавь карту ещё раз, и выплата уйдёт автоматически.</p>';
+    h+='<p>Выплаты уходят автоматически на 15-й день после оплаты на карту получателя. Получатель — самозанятый или ИП: это можешь быть ты или кто-то из семьи. Пока реквизитов нет, начисления копятся и ждут.</p><div id="y-form">'+payeeForm(y)+'</div>';
+  }
+  return h;
+}
+function payeeForm(y){
+  return '<label class="fld"><span>Фамилия, имя и отчество получателя</span><input id="y-fio" maxlength="120" autocomplete="name" value="'+esc(y&&y.fio||"")+'"><small>Как в паспорте. Получателем может быть кто-то из семьи: тогда здесь его данные.</small></label>'+
+  '<label class="fld"><span>ИНН получателя</span><input id="y-inn" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="12 цифр"></label>'+
+  '<fieldset class="ch2" id="y-status"><legend>Статус получателя</legend><label><input type="radio" name="ystatus" value="npd"'+(y&&y.status==="npd"?" checked":"")+'> Самозанятый</label><label><input type="radio" name="ystatus" value="ip"'+(y&&y.status==="ip"?" checked":"")+'> Индивидуальный предприниматель</label></fieldset>'+
+  '<div class="fld"><span>Карта получателя</span><div id="yk-card"></div><small id="y-card">Номер карты вводится в защищённую форму ЮKassa. Мы его не видим и не храним.</small></div>'+
+  '<label class="agr"><input type="checkbox" id="y-agree"> Я — получатель выплат и принимаю <a href="usloviya/" target="_blank" rel="noopener">условия партнёрской программы</a> от своего имени.</label>'+
+  '<button class="btn" type="button" id="y-save">Сохранить реквизиты</button><p class="err" id="y-err" role="status"></p>';
+}
+function payeeWidget(agent){
+  if(!agent||!$("yk-card")||$("yk-card").getAttribute("data-on"))return;
+  $("yk-card").setAttribute("data-on","1");
+  function go(){
+    try{
+      var w=new window.PayoutsData({type:"payout",account_id:String(agent),
+        success_callback:function(d){d=d||{};CARD.token=d.payout_token||d.synonim||d.token||"";CARD.mask=(d.first6?String(d.first6).slice(0,4)+" ":"")+"•••• "+(d.last4||"");$("y-card").textContent=CARD.token?"Карта "+CARD.mask+" добавлена. Нажми «Сохранить реквизиты».":"Карта не добавлена, попробуй ещё раз."},
+        error_callback:function(){$("y-card").textContent="Форма карты не загрузилась. Обнови страницу или напиши в поддержку."}});
+      w.render("yk-card");
+    }catch(e){$("y-card").textContent="Форма карты не загрузилась. Обнови страницу или напиши в поддержку."}
+  }
+  if(window.PayoutsData)return go();
+  var s=document.createElement("script");s.src="https://yookassa.ru/payouts-data/3.1.0/widget.js";s.onload=go;s.onerror=function(){$("y-card").textContent="Форма карты не загрузилась. Проверь интернет и обнови страницу."};document.head.appendChild(s);
+}
+function payeeBind(j){
+  var ed=$("y-edit");if(ed)ed.addEventListener("click",function(){$("y-form").hidden=false;ed.hidden=true;payeeWidget(j.payoutAgent)});
+  if($("y-form")&&!$("y-form").hidden)payeeWidget(j.payoutAgent);
+  var sv=$("y-save");if(!sv)return;
+  sv.addEventListener("click",function(){
+    var e=$("y-err");e.textContent="Сохраняю…";sv.disabled=true;
+    var body={fio:$("y-fio").value,inn:$("y-inn").value,status:radio("ystatus"),agree:$("y-agree").checked,token:CARD.token,mask:CARD.mask};
+    fetch("/pay/partner/payee?code="+encodeURIComponent(code),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(x){
+      sv.disabled=false;if(x&&x.ok){e.textContent="";enter(code,true)}else e.textContent=(x&&x.error)||"Не получилось. Попробуй ещё раз.";
+    }).catch(function(){sv.disabled=false;e.textContent="Нет связи с сервером."});
+  });
+}
+
 /* ---------- кабинет ---------- */
 function enter(c,silent,fresh){
   c=String(c||"").trim().toUpperCase();if(!c)return;
@@ -63,6 +113,7 @@ function render(j,fresh){
   h+='<div><b>'+rub(b.hold+b.ready+b.requested+b.paid)+'</b><span>начислено всего</span></div></div>';
   h+='<h2 class="mt">Деньги</h2><div class="bl"><div><b>'+rub(b.hold)+'</b><span>ждёт конца срока возврата, '+j.holdDays+' дней</span></div><div class="r"><b>'+rub(b.ready)+'</b><span>к выплате</span></div><div><b>'+rub(b.requested)+'</b><span>выплачивается</span></div><div><b>'+rub(b.paid)+'</b><span>выплачено</span></div></div>';
   h+='<div class="pay"><p class="empty">На 15-й день после оплаты, если покупатель не вернул деньги, выплата уходит автоматически. Минимальной суммы нет: каждая продажа выплачивается отдельно.'+(b.ready>0?' Сейчас к выплате '+rub(b.ready)+': она уйдёт, как только в кабинете будут реквизиты самозанятого или ИП.':'')+'</p></div>';
+  h+=payeeHtml(j);
   h+='<h2 class="mt">Продажи</h2>';
   if(!j.sales.length)h+='<p class="empty">Пока продаж нет. Здесь появится каждая оплата по твоей ссылке.</p>';
   else{h+='<div class="tbl"><table><thead><tr><th>Дата</th><th>Покупатель</th><th>Оплата</th><th>Тебе</th><th>Статус</th></tr></thead><tbody>';
@@ -74,6 +125,7 @@ function render(j,fresh){
   h+='<h2 class="mt">Главное</h2><ul class="rules"><li>В конце ролика или поста говори, куда нажать: «ссылка в шапке профиля». Или попроси зрителей написать кодовое слово, и бот пришлёт им ссылку.</li><li>Ссылку бери только отсюда, кнопкой «Скопировать»: пометку о рекламе мы уже оформили. Не меняй в ней ни одного знака, иначе продажа не засчитается.</li><li>Тебе начисляется ровно половина цены продукта: с «Миллиона без своего продукта» за 9 990 ₽ — 4 995 ₽. Комиссии платёжных систем и наши налоги мы платим из своей половины, из твоей ничего не вычитается.</li><li>Не обещай людям доход, суммы и сроки.</li><li>Ссылка твоя навсегда. Человека, который перешёл по ней, сайт помнит 400 дней: если он купит через месяц, продажа всё равно засчитается тебе. Если до покупки он перейдёт по ссылке другого партнёра, продажа достанется тому, чья ссылка была последней.</li><li>Приводить людей по твоей ссылке может и целая команда: как делить доход, вы решаете сами.</li></ul>';
   h+='<p class="sm" style="margin-top:28px">Если появился вопрос, напиши в круглосуточный <a href="https://t.me/ervyedengi_support_bot">бот поддержки в Telegram</a>.</p></div></div>';
   $("cab").innerHTML=h;show("cab");
+  payeeBind(j);
   var bc=$("b-cp");if(bc)bc.addEventListener("click",function(){copy(blk,this)});
   var bp=$("b-pay");if(bp)bp.addEventListener("click",function(){
     bp.disabled=true;$("p-err").textContent="Отправляю заявку…";
