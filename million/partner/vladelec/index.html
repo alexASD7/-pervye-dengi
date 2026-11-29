@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кабинет владельца — партнёрская программа</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/million/kabinet/assets/kabinet.css?v=f7ce57d8">
+<link rel="stylesheet" href="../assets/partner.css?v=ac0fccdb">
+<style>
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.kp div{border:1px solid var(--ln,#ddd);border-radius:12px;padding:12px}.kp b{display:block;font-size:22px}.kp span{font-size:13px;opacity:.75}
+.tw{overflow-x:auto;margin:12px 0}.tw table{border-collapse:collapse;min-width:900px;font-size:14px}
+.tw th,.tw td{border-bottom:1px solid var(--ln,#ddd);padding:8px 6px;text-align:left;vertical-align:top}
+.tw th{position:sticky;top:0;background:var(--bg,#fff)}.mut{opacity:.65;font-size:12px}
+.bad{color:#b3261e}.ok{color:#1b7f3b}.sm2{padding:4px 8px;font-size:13px;border-radius:8px;border:1px solid currentColor;background:none;cursor:pointer}
+#q{width:100%;max-width:360px;padding:8px 10px;border-radius:8px;border:1px solid var(--ln,#ccc)}
+</style>
+</head><body>
+<div class="t"><div class="w"><a class="lg" href="/">Архитектор будущего</a><button class="out" id="out" type="button" hidden>Выйти</button></div></div>
+<main>
+<section id="lg"><div class="w fmw"><h1>Кабинет владельца</h1><p>Все партнёры, продажи и выплаты партнёрской программы.</p>
+<label class="fld"><span>Ключ владельца</span><input id="k" type="password" autocomplete="off"></label>
+<button class="btn" type="button" id="go">Войти</button><p class="err" id="e" role="status"></p></div></section>
+<section id="cab" hidden><div class="w">
+<h1>Партнёрская программа</h1><p class="mut" id="sy"></p>
+<div class="kp" id="kp"></div>
+<h2>Партнёры</h2><input id="q" placeholder="Поиск: имя, почта, код">
+<div class="tw"><table><thead><tr><th>Партнёр</th><th>Код</th><th>Переходы / оплата</th><th>Продажи</th><th>Ждёт 14 дней</th><th>К выплате</th><th>Выплачено</th><th>Получатель</th><th>Маркировка</th><th>Статус</th></tr></thead><tbody id="pt"></tbody></table></div>
+<h2 class="mt">Выплаты</h2>
+<div class="tw"><table><thead><tr><th>Дата продажи</th><th>Выплата ушла</th><th>Дней от продажи</th><th>Партнёр</th><th>Сумма</th><th>Статус</th><th>Номер в ЮKassa</th></tr></thead><tbody id="yt"></tbody></table></div>
+<div id="er"></div>
+</div></section>
+</main>
+<script>
+(function(){"use strict";
+var K="pd-owner",key=null,D=null;
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function rub(n){return Math.round(n||0).toLocaleString("ru-RU")+" ₽"}
+function dt(t){if(!t)return"—";var d=new Date(t);return("0"+d.getDate()).slice(-2)+"."+("0"+(d.getMonth()+1)).slice(-2)+"."+d.getFullYear()+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function get(){try{return localStorage.getItem(K)}catch(e){return null}}
+function put(v){try{localStorage.setItem(K,v)}catch(e){}}
+function del(){try{localStorage.removeItem(K)}catch(e){}}
+var PST={pending:"в пути",requested:"в пути",succeeded:"в пути",paid:"выплачено",canceled:"не прошла"};
+function load(k,silent){
+  $("e").textContent=silent?"":"Загружаю…";
+  fetch("/pay/partner/owner",{headers:{"X-Owner-Key":k},cache:"no-store"}).then(function(r){if(r.status===403)throw 1;return r.json()}).then(function(j){
+    key=k;put(k);D=j;$("lg").hidden=true;$("cab").hidden=false;$("out").hidden=false;draw();
+  }).catch(function(x){$("lg").hidden=false;$("cab").hidden=true;$("e").textContent=x===1?"Ключ не подошёл.":"Нет связи с сервером.";if(x===1)del()});
+}
+function draw(){
+  var t=D.totals,q=($("q").value||"").trim().toLowerCase();
+  $("sy").textContent="Сверка с ЮKassa: "+(D.sync?dt(Date.parse(D.sync)):"ещё не было")+(D.partnerOpen?" · программа открыта":" · программа пока закрыта для новых партнёров");
+  $("kp").innerHTML=[["Партнёров",t.partners],["Продаж",t.sales],["Выручка по ссылкам",rub(t.revenue)],["Ждёт 14 дней",rub(t.hold)],["К выплате",rub(t.ready)],["В пути",rub(t.inPayout)],["Выплачено партнёрам",rub(t.paid)]].map(function(x){return"<div><b>"+esc(x[1])+"</b><span>"+esc(x[0])+"</span></div>"}).join("");
+  $("pt").innerHTML=D.partners.filter(function(p){return!q||(p.name+" "+p.email+" "+p.code).toLowerCase().indexOf(q)>=0}).map(function(p){
+    var y=p.payee,rc=y?(esc(y.fio)+'<div class="mut">'+(y.status==="ip"?"ИП":"самозанятый")+", "+esc(y.card||"")+(y.cardOk?"":' <span class="bad">карта не принята</span>')+(y.holdUntil>Date.now()?"<br>новая карта, выплаты с "+dt(y.holdUntil):"")+"</div>"):'<span class="mut">нет реквизитов</span>';
+    var mk=p.erid?'<span class="ok">готово</span><div class="mut">'+esc(p.erid)+"</div>":'<button class="sm2" data-erid="'+esc(p.code)+'">Вписать erid</button>';
+    var st=(p.test?'<div class="mut">тестовый</div>':"")+(p.paused?'<span class="bad">пауза</span><div class="mut">'+esc(p.pauseNote)+'</div><button class="sm2" data-un="'+esc(p.code)+'">Снять паузу</button>':'<span class="ok">активен</span><br><button class="sm2" data-pa="'+esc(p.code)+'">Пауза</button>');
+    return"<tr><td><b>"+esc(p.name)+'</b><div class="mut">'+esc(p.email)+(p.tg?" · "+esc(p.tg):"")+(p.tgConnected?" · Telegram подключён":"")+"<br>с "+dt(p.created)+(p.inn?" · ИНН "+esc(p.inn):"")+"</div></td><td>"+esc(p.code)+"</td><td>"+p.clicks+" / "+p.payOpen+"</td><td>"+p.salesCount+(p.refunds?'<div class="mut">возвратов: '+p.refunds+"</div>":"")+'<div class="mut">'+rub(p.revenue)+"</div></td><td>"+rub(p.hold)+"</td><td>"+rub(p.ready)+(p.inPayout?'<div class="mut">в пути '+rub(p.inPayout)+"</div>":"")+"</td><td>"+rub(p.paid)+"</td><td>"+rc+"</td><td>"+mk+"</td><td>"+st+"</td></tr>";
+  }).join("")||'<tr><td colspan="10" class="mut">Партнёров пока нет.</td></tr>';
+  $("yt").innerHTML=D.payouts.map(function(x){return"<tr><td>"+dt(x.saleAt)+"</td><td>"+dt(x.paidAt||x.requestedAt)+"</td><td>"+(x.daysFromSale==null?"—":x.daysFromSale)+"</td><td>"+esc(x.code)+"</td><td>"+rub(x.amount)+'</td><td class="'+(x.status==="paid"?"ok":x.status==="canceled"?"bad":"")+'">'+esc(PST[x.status]||x.status)+(x.note?'<div class="mut">'+esc(x.note)+"</div>":"")+'</td><td class="mut">'+esc(x.id)+"</td></tr>"}).join("")||'<tr><td colspan="7" class="mut">Выплат пока нет.</td></tr>';
+  $("er").innerHTML=D.errors.length?'<h2 class="mt">Ошибки выплат</h2><ul class="rules">'+D.errors.map(function(e){return"<li>"+esc(e.k)+": "+esc(e.v)+"</li>"}).join("")+"</ul>":"";
+}
+function act(body){fetch("/pay/partner/owner",{method:"POST",headers:{"X-Owner-Key":key,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(){load(key,true)})}
+document.addEventListener("click",function(e){var b=e.target;if(!b.getAttribute)return;
+  if(b.getAttribute("data-erid")){var v=prompt("erid для партнёра "+b.getAttribute("data-erid")+" (из ОРД):");if(v)act({action:"erid",nick:b.getAttribute("data-erid"),erid:v.trim()})}
+  if(b.getAttribute("data-pa")&&confirm("Поставить выплаты партнёра на паузу?"))act({action:"pause",nick:b.getAttribute("data-pa")});
+  if(b.getAttribute("data-un")&&confirm("Снять паузу? Накопленные выплаты уйдут в течение часа."))act({action:"unpause",nick:b.getAttribute("data-un")});
+});
+$("go").addEventListener("click",function(){load($("k").value.trim())});
+$("k").addEventListener("keydown",function(e){if(e.key==="Enter")load($("k").value.trim())});
+$("q").addEventListener("input",function(){if(D)draw()});
+$("out").addEventListener("click",function(){del();key=null;location.reload()});
+if(get())load(get(),true);
+})();
+</script>
+</body></html>

@@ -32,7 +32,12 @@ function join(){
 /* ---------- реквизиты для выплат (ЮKassa «Выплаты») ---------- */
 var CARD={token:"",mask:""};
 function payeeHtml(j){
-  var y=j.payee,h='<h2 class="mt">Реквизиты для выплат</h2>';
+  var y=j.payee,h='';
+  if(j.telegram){h+='<h2 class="mt">Уведомления в Telegram</h2>';
+    h+=j.telegram.connected?'<p>Подключены: о каждой продаже по твоей ссылке и о каждой выплате тебе придёт сообщение.</p>':'<p>Получай сообщение о каждой продаже по твоей ссылке и о каждой выплате. Нажми кнопку, откроется наш бот, нажми в нём «Запустить».</p><p><a class="btn" href="'+esc(j.telegram.link)+'" target="_blank" rel="noopener">Подключить уведомления</a></p>';}
+  h+='<h2 class="mt">Реквизиты для выплат</h2>';
+  if(j.payeePending)h+='<p class="note" style="color:var(--tx)"><b>Подтверди реквизиты.</b> Мы отправили письмо на '+esc(j.partner.email)+'. Нажми в нём «Подтвердить реквизиты»: без этого реквизиты не сохранятся. Так никто, кроме тебя, не сможет поменять карту для выплат.</p>';
+  if(y&&y.holdUntil>Date.now())h+='<p class="note" style="color:var(--tx)">Карта недавно изменена. Выплаты на неё начнутся '+dt(y.holdUntil)+': это защита от смены реквизитов чужим человеком.</p>';
   if(y&&y.cardOk){
     h+='<p>Получатель: <b>'+esc(y.fio)+'</b>, '+(y.status==="ip"?"ИП":"самозанятый")+'. Карта: <b>'+esc(y.card||"добавлена")+'</b>. Выплаты уходят на неё автоматически на 15-й день после каждой оплаты.</p>';
     if(y.status==="npd")h+='<p class="note" style="color:var(--tx)">После каждой выплаты выбей чек в приложении «Мой налог»: доход от индивидуального предпринимателя, ИНН '+'910214902670'+', услуга «Партнёрское вознаграждение», сумма — как в выплате. Это обязанность самозанятого, займёт минуту.</p>';
@@ -73,7 +78,7 @@ function payeeBind(j){
   sv.addEventListener("click",function(){
     var e=$("y-err");e.textContent="Сохраняю…";sv.disabled=true;
     var body={fio:$("y-fio").value,inn:$("y-inn").value,status:radio("ystatus"),agree:$("y-agree").checked,token:CARD.token,mask:CARD.mask};
-    fetch("/pay/partner/payee?code="+encodeURIComponent(code),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(x){
+    fetch("/pay/partner/payee?code="+encodeURIComponent(code)+(KEY?"&key="+encodeURIComponent(KEY):""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(x){
       sv.disabled=false;if(x&&x.ok){e.textContent="";enter(code,true)}else e.textContent=(x&&x.error)||"Не получилось. Попробуй ещё раз.";
     }).catch(function(){sv.disabled=false;e.textContent="Нет связи с сервером."});
   });
