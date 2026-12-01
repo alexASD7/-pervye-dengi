@@ -35,6 +35,9 @@ function payeeHtml(j){
   var y=j.payee,h='';
   if(j.telegram){h+='<h2 class="mt">Уведомления в Telegram</h2>';
     h+=j.telegram.connected?'<p>Подключены: о каждой продаже по твоей ссылке и о каждой выплате тебе придёт сообщение.</p>':'<p>Получай сообщение о каждой продаже по твоей ссылке и о каждой выплате. Нажми кнопку, откроется наш бот, нажми в нём «Запустить».</p><p><a class="btn" href="'+esc(j.telegram.link)+'" target="_blank" rel="noopener">Подключить уведомления</a></p>';}
+  if(j.bot){h+='<h2 class="mt">Подключить бота</h2><p>Твой бот выдаёт каждому человеку личную ссылку на программу и сам узнаёт, купил человек или нет: кто не купил — получает 7 дней полезных сообщений, кто купил — 7 дней поддержки, чтобы не откладывал старт. Подключает бота ИИ-агент (миссия 4-3): он даст тебе адрес бота. Вставь его сюда, нажми «Сохранить» и отдай агенту ключ, который появится ниже.</p>';
+    h+='<label class="fld"><span>Адрес бота (даёт агент)</span><input id="bt-url" maxlength="300" placeholder="https://…" value="'+esc(j.bot.url)+'"></label><p><button class="btn" type="button" id="bt-save">Сохранить</button> '+(j.bot.url?'<button class="b2 lt" type="button" id="bt-test">Проверить связь</button>':'')+'</p><p class="err" id="bt-err" role="status"></p>';
+    if(j.bot.key)h+='<p class="sm">Данные для агента (скопируй и отправь ему целиком):</p><div class="lnk"><code id="bt-data" style="white-space:pre-wrap">'+esc("Ключ бота: "+j.bot.key+"\nЛичная ссылка: "+j.bot.linkTemplate+"<метка человека>\nЗапасной путь: "+j.bot.eventsUrl)+'</code><button class="cp" type="button" id="bt-cp">Скопировать</button></div>';}
   h+='<h2 class="mt">Реквизиты для выплат</h2>';
   if(j.payeePending)h+='<p class="note" style="color:var(--tx)"><b>Подтверди реквизиты.</b> Мы отправили письмо на '+esc(j.partner.email)+'. Нажми в нём «Подтвердить реквизиты»: без этого реквизиты не сохранятся. Так никто, кроме тебя, не сможет поменять карту для выплат.</p>';
   if(y&&y.holdUntil>Date.now())h+='<p class="note" style="color:var(--tx)">Карта недавно изменена. Выплаты на неё начнутся '+dt(y.holdUntil)+': это защита от смены реквизитов чужим человеком.</p>';
@@ -70,6 +73,13 @@ function payeeWidget(agent){
   }
   if(window.PayoutsData)return go();
   var s=document.createElement("script");s.src="https://yookassa.ru/payouts-data/3.1.0/widget.js";s.onload=go;s.onerror=function(){$("y-card").textContent="Форма карты не загрузилась. Проверь интернет и обнови страницу."};document.head.appendChild(s);
+}
+function botBind(j){
+  var sv=$("bt-save");if(!sv)return;
+  function call(body,done){fetch("/pay/partner/bot?code="+encodeURIComponent(code),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(done).catch(function(){$("bt-err").textContent="Нет связи с сервером."})}
+  sv.addEventListener("click",function(){$("bt-err").textContent="Сохраняю…";call({url:$("bt-url").value},function(x){if(x&&x.ok)enter(code,true);else $("bt-err").textContent=(x&&x.error)||"Не получилось."})});
+  var ts=$("bt-test");if(ts)ts.addEventListener("click",function(){$("bt-err").textContent="Проверяю…";call({action:"test"},function(x){$("bt-err").textContent=x&&x.ok?"Связь есть: бот получил проверочное сообщение.":((x&&x.error)||"Не получилось.")})});
+  var cp=$("bt-cp");if(cp)cp.addEventListener("click",function(){copy($("bt-data").textContent,this)});
 }
 function payeeBind(j){
   var ed=$("y-edit");if(ed)ed.addEventListener("click",function(){$("y-form").hidden=false;ed.hidden=true;payeeWidget(j.payoutAgent)});
@@ -130,7 +140,7 @@ function render(j,fresh){
   h+='<h2 class="mt">Главное</h2><ul class="rules"><li>В конце ролика или поста говори, куда нажать: «ссылка в шапке профиля». Или попроси зрителей написать кодовое слово, и бот пришлёт им ссылку.</li><li>Ссылку бери только отсюда, кнопкой «Скопировать»: пометку о рекламе мы уже оформили. Не меняй в ней ни одного знака, иначе продажа не засчитается.</li><li>Тебе начисляется ровно половина цены продукта: с «Миллиона без своего продукта» за 9 990 ₽ — 4 995 ₽. Комиссии платёжных систем и наши налоги мы платим из своей половины, из твоей ничего не вычитается.</li><li>Не обещай людям доход, суммы и сроки.</li><li>Ссылка твоя навсегда. Человека, который перешёл по ней, сайт помнит 400 дней: если он купит через месяц, продажа всё равно засчитается тебе. Если до покупки он перейдёт по ссылке другого партнёра, продажа достанется тому, чья ссылка была последней.</li><li>Приводить людей по твоей ссылке может и целая команда: как делить доход, вы решаете сами.</li></ul>';
   h+='<p class="sm" style="margin-top:28px">Если появился вопрос, напиши в круглосуточный <a href="https://t.me/ervyedengi_support_bot">бот поддержки в Telegram</a>.</p></div></div>';
   $("cab").innerHTML=h;show("cab");
-  payeeBind(j);
+  payeeBind(j);botBind(j);
   var bc=$("b-cp");if(bc)bc.addEventListener("click",function(){copy(blk,this)});
   var bp=$("b-pay");if(bp)bp.addEventListener("click",function(){
     bp.disabled=true;$("p-err").textContent="Отправляю заявку…";

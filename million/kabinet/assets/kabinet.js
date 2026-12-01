@@ -135,6 +135,13 @@ function mission(m){
   load(m,0);
 }
 function load(m,tries){
+  /* перед первым открытием миссий — подтверждение: после открытия возврат невозможен (решение владельца 01.12) */
+  if(!(S.fields&&S.fields.openOk)&&get("mb-open-ok")!==code){
+    $("zb").innerHTML='<div class="opn"><h2>Перед тем как открыть программу</h2><p>Внутри 10 уровней и 98 миссий: от первой цели до первой продажи и роста. В каждой миссии — понятные шаги, готовые запросы к ИИ-агенту и проверка «Готово, если».</p><p><b>Вернуть деньги можно в течение 14 дней после оплаты, пока ты не открыл ни одной миссии.</b> Как только откроешь первую миссию, все материалы уже у тебя, и возврат станет невозможен. Если хочешь ещё подумать, описание программы и первую миссию можно посмотреть на <a href="/million/">странице программы</a>.</p><label class="agr"><input type="checkbox" id="opc"> Понимаю: после открытия миссий деньги вернуть нельзя.</label><p><button class="btn" type="button" id="opb" disabled>Открыть программу</button></p></div>';
+    $("opc").addEventListener("change",function(){$("opb").disabled=!this.checked});
+    $("opb").addEventListener("click",function(){S.fields.openOk=String(Date.now());put("mb-open-ok",code);save();load(m,0)});
+    return;
+  }
   fetch(q("million-content")+"&m="+encodeURIComponent(m.id),{cache:"no-store"}).then(function(r){
     if(r.status===403){var e=new Error("code");e.code=1;throw e}
     if(!r.ok)throw new Error("net");return r.text();
