@@ -109,7 +109,7 @@ function enter(c,silent,fresh){
     show("lg");$("l-err").textContent="Нет связи с сервером. Проверь интернет и попробуй ещё раз.";
   });
 }
-var ST={hold:"ждёт конца срока возврата",ready:"к выплате",requested:"выплачивается",paid:"выплачено",refunded:"деньги возвращены, не начисляется"};
+var ST={hold:"ждёт выплаты на 15-й день",ready:"к выплате",requested:"выплачивается",paid:"выплачено",refunded:"деньги возвращены, не начисляется"};
 function render(j,fresh){
   var f=j.funnel,b=j.balance,h="";
   $("pc").textContent="партнёр "+j.partner.code;
@@ -126,8 +126,8 @@ function render(j,fresh){
   h+='<div><b>'+f.pay_open.total+'</b><span>открыли страницу оплаты</span><em>30 дней: '+f.pay_open.d30+'</em></div>';
   h+='<div><b>'+b.count+'</b><span>оплатили</span></div>';
   h+='<div><b>'+rub(b.hold+b.ready+b.requested+b.paid)+'</b><span>начислено всего</span></div></div>';
-  h+='<h2 class="mt">Деньги</h2><div class="bl"><div><b>'+rub(b.hold)+'</b><span>ждёт конца срока возврата, '+j.holdDays+' дней</span></div><div class="r"><b>'+rub(b.ready)+'</b><span>к выплате</span></div><div><b>'+rub(b.requested)+'</b><span>выплачивается</span></div><div><b>'+rub(b.paid)+'</b><span>выплачено</span></div></div>';
-  h+='<div class="pay"><p class="empty">На 15-й день после оплаты, если покупатель не вернул деньги, выплата уходит автоматически. Минимальной суммы нет: каждая продажа выплачивается отдельно.'+(b.ready>0?' Сейчас к выплате '+rub(b.ready)+': она уйдёт, как только в кабинете будут реквизиты самозанятого или ИП.':'')+'</p></div>';
+  h+='<h2 class="mt">Деньги</h2><div class="bl"><div><b>'+rub(b.hold)+'</b><span>ждёт выплаты на 15-й день</span></div><div class="r"><b>'+rub(b.ready)+'</b><span>к выплате</span></div><div><b>'+rub(b.requested)+'</b><span>выплачивается</span></div><div><b>'+rub(b.paid)+'</b><span>выплачено</span></div></div>';
+  h+='<div class="pay"><p class="empty">На 15-й день после оплаты выплата уходит автоматически. Минимальной суммы нет: каждая продажа выплачивается отдельно.'+(b.ready>0?' Сейчас к выплате '+rub(b.ready)+': она уйдёт, как только в кабинете будут реквизиты самозанятого или ИП.':'')+'</p></div>';
   h+=payeeHtml(j);
   h+='<h2 class="mt">Продажи</h2>';
   if(!j.sales.length)h+='<p class="empty">Пока продаж нет. Здесь появится каждая оплата по твоей ссылке.</p>';
