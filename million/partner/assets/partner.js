@@ -35,7 +35,7 @@ function payeeHtml(j){
   var y=j.payee,h='';
   if(j.telegram){h+='<h2 class="mt">Уведомления в Telegram</h2>';
     h+=j.telegram.connected?'<p>Подключены: о каждой продаже по твоей ссылке и о каждой выплате тебе придёт сообщение.</p>':'<p>Получай сообщение о каждой продаже по твоей ссылке и о каждой выплате. Нажми кнопку, откроется наш бот, нажми в нём «Запустить».</p><p><a class="btn" href="'+esc(j.telegram.link)+'" target="_blank" rel="noopener">Подключить уведомления</a></p>';}
-  if(j.bot){h+='<h2 class="mt">Подключить бота</h2><p>Твой бот выдаёт каждому человеку личную ссылку на программу и сам узнаёт, купил человек или нет: кто не купил — получает 7 дней полезных сообщений, кто купил — 7 дней поддержки, чтобы не откладывал старт. Подключает бота ИИ-агент (миссия 4-3): он даст тебе адрес бота. Вставь его сюда, нажми «Сохранить» и отдай агенту ключ, который появится ниже.</p>';
+  if(j.bot){h+='<h2 class="mt">Подключить бота</h2><p>Твой бот выдаёт каждому человеку личную ссылку на программу и сам узнаёт, купил человек или нет: кто не купил — получает 7 дней полезных сообщений, кто купил — 7 дней поддержки, чтобы не откладывал старт. Подключает бота ИИ-агент (миссия 5-3): он даст тебе адрес бота. Вставь его сюда, нажми «Сохранить» и отдай агенту ключ, который появится ниже.</p>';
     h+='<label class="fld"><span>Адрес бота (даёт агент)</span><input id="bt-url" maxlength="300" placeholder="https://…" value="'+esc(j.bot.url)+'"></label><p><button class="btn" type="button" id="bt-save">Сохранить</button> '+(j.bot.url?'<button class="b2 lt" type="button" id="bt-test">Проверить связь</button>':'')+'</p><p class="err" id="bt-err" role="status"></p>';
     if(j.bot.key)h+='<p class="sm">Данные для агента (скопируй и отправь ему целиком):</p><div class="lnk"><code id="bt-data" style="white-space:pre-wrap">'+esc("Ключ бота: "+j.bot.key+"\nЛичная ссылка: "+j.bot.linkTemplate+"<метка человека>\nЗапасной путь: "+j.bot.eventsUrl)+'</code><button class="cp" type="button" id="bt-cp">Скопировать</button></div>';}
   h+='<h2 class="mt">Реквизиты для выплат</h2>';
@@ -109,7 +109,7 @@ function enter(c,silent,fresh){
     show("lg");$("l-err").textContent="Нет связи с сервером. Проверь интернет и попробуй ещё раз.";
   });
 }
-var ST={hold:"ждёт конца срока возврата",ready:"к выплате",requested:"выплачивается",paid:"выплачено",refunded:"деньги возвращены, не начисляется"};
+var ST={hold:"выплата на 15-й день",ready:"к выплате",requested:"выплачивается",paid:"выплачено",refunded:"покупка отменена"};
 function render(j,fresh){
   var f=j.funnel,b=j.balance,h="";
   $("pc").textContent="партнёр "+j.partner.code;
@@ -126,8 +126,8 @@ function render(j,fresh){
   h+='<div><b>'+f.pay_open.total+'</b><span>открыли страницу оплаты</span><em>30 дней: '+f.pay_open.d30+'</em></div>';
   h+='<div><b>'+b.count+'</b><span>оплатили</span></div>';
   h+='<div><b>'+rub(b.hold+b.ready+b.requested+b.paid)+'</b><span>начислено всего</span></div></div>';
-  h+='<h2 class="mt">Деньги</h2><div class="bl"><div><b>'+rub(b.hold)+'</b><span>ждёт конца срока возврата, '+j.holdDays+' дней</span></div><div class="r"><b>'+rub(b.ready)+'</b><span>к выплате</span></div><div><b>'+rub(b.requested)+'</b><span>выплачивается</span></div><div><b>'+rub(b.paid)+'</b><span>выплачено</span></div></div>';
-  h+='<div class="pay"><p class="empty">На 15-й день после оплаты, если покупатель не вернул деньги, выплата уходит автоматически. Минимальной суммы нет: каждая продажа выплачивается отдельно.'+(b.ready>0?' Сейчас к выплате '+rub(b.ready)+': она уйдёт, как только в кабинете будут реквизиты самозанятого или ИП.':'')+'</p></div>';
+  h+='<h2 class="mt">Деньги</h2><div class="bl"><div><b>'+rub(b.hold)+'</b><span>ждёт выплаты на 15-й день</span></div><div class="r"><b>'+rub(b.ready)+'</b><span>к выплате</span></div><div><b>'+rub(b.requested)+'</b><span>выплачивается</span></div><div><b>'+rub(b.paid)+'</b><span>выплачено</span></div></div>';
+  h+='<div class="pay"><p class="empty">На 15-й день после оплаты выплата уходит автоматически. Минимальной суммы нет: каждая продажа выплачивается отдельно.'+(b.ready>0?' Сейчас к выплате '+rub(b.ready)+': она уйдёт, как только в кабинете будут реквизиты самозанятого или ИП.':'')+'</p></div>';
   h+=payeeHtml(j);
   h+='<h2 class="mt">Продажи</h2>';
   if(!j.sales.length)h+='<p class="empty">Пока продаж нет. Здесь появится каждая оплата по твоей ссылке.</p>';
