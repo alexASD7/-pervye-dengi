@@ -12,8 +12,8 @@
 .ch2 legend{font-weight:600;padding:0;margin-bottom:6px}
 .ch2 label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}
 .ch2 input{margin-top:6px;flex:none}.ch2.bad legend{color:#a33}
-.agr{display:flex;gap:10px;align-items:flex-start;margin:20px 0 18px;font-weight:600;cursor:pointer}
-.agr input{margin-top:6px;flex:none}
+.agr{display:block;position:relative;padding-left:30px;margin:20px 0 18px;font-weight:600;cursor:pointer}
+.agr input{position:absolute;left:0;top:5px;margin:0}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .lnk{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 0;background:#0f1216;border:1px solid #2f353d;padding:12px 14px}
 .lnk code{font:400 16px/1.4 var(--m);color:#fff;word-break:break-all;flex:1 1 240px}
