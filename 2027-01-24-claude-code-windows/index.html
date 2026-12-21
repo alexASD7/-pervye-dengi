@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Code на Windows: установка и ошибки</title>
+<meta name="description" content="Как установить Claude Code на Windows 10 и 11: команда для PowerShell, проверка, первый запуск. И справочник ошибок: найди свою по тексту на экране.">
+<link rel="canonical" href="https://pervye-dengi.com/blog/claude-code-windows/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Первые деньги">
+<meta property="og:title" content="Claude Code на Windows: установка по шагам и ошибки по тексту на экране">
+<meta property="og:description" content="Красный текст в чёрном окне обычно значит одну мелочь. Находим свою ошибку по первым словам и чиним без паники.">
+<meta property="og:url" content="https://pervye-dengi.com/blog/claude-code-windows/">
+<meta property="og:image" content="https://pervye-dengi.com/blog/claude-code-windows/claude-code-windows-okno.webp">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/fonts.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/assets/fonts.css"></noscript>
+<link rel="stylesheet" href="/assets/blog.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-YLG2F15F2E"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-YLG2F15F2E');
+</script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=111682005', 'ym');
+
+    ym(111682005, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/111682005" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head>
+<body>
+<header class="topnav">
+  <div class="topnav-inner">
+    <a class="topnav-logo" href="/">Архитектор будущего</a>
+    <nav class="topnav-links">
+      <a href="/million/">Миллион</a>
+      <a href="/pervye-dengi/">Первые деньги</a>
+      <a href="/blog/" class="active">Блог</a>
+      <a href="/pervye-dengi/#entry">Вход</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <article>
+      <h1 class="display">Claude Code на Windows: установка по шагам и ошибки по тексту на экране</h1>
+
+      <p class="lead"><b>Чтобы установить Claude Code на Windows, открой PowerShell, вставь команду <code>irm https://claude.ai/install.ps1 | iex</code> и нажми Enter.</b> Когда установка закончится, открой новое окно и набери <code>claude</code>. Права администратора не нужны. Если вместо этого появился красный текст, найди его первые слова в справочнике ниже: почти всегда это одна из нескольких мелочей.</p>
+
+      <figure>
+        <img src="/blog/claude-code-windows/claude-code-windows-okno.webp" alt="Экран ноутбука залит красными строками, отвёртка поправляет в нём маленький винтик, и вокруг строки становятся зелёными" width="720" height="378">
+        <figcaption>Экран красный, а поправить нужно один винтик</figcaption>
+      </figure>
+
+      <h2>Что проверить до установки</h2>
+
+      <ul>
+        <li><b>Windows 10 версии 1809 или новее,</b> 64-разрядная. Windows 11 подходит. Посмотреть: Пуск → «Параметры» → «Система» → «О системе».</li>
+        <li><b>От 4 ГБ памяти</b> и интернет.</li>
+        <li><b>Платная подписка Claude.</b> На бесплатном тарифе Claude Code не работает. Какую выбрать, разобрано в статье <a href="/blog/claude-code-podpiska/">о подписке Claude Code</a>.</li>
+        <li><b>Страна из списка Anthropic.</b> О России и Беларуси есть <a href="/blog/claude-v-rossii-i-belarusi/">отдельный разбор</a>.</li>
+      </ul>
+
+      <p>Git и WSL для начала ставить не надо. Без них Claude Code работает через PowerShell, который уже есть в Windows.</p>
+
+      <h2>Установка Claude Code на Windows по шагам</h2>
+
+      <ol>
+        <li>Нажми «Пуск», набери <b>PowerShell</b> и открой «Windows PowerShell». Пункт с пометкой <b>(x86)</b> не подходит.</li>
+        <li>Убедись, что строка начинается с <b>PS</b>, например <code>PS C:\Users\Anna&gt;</code>.</li>
+        <li>Вставь команду и нажми Enter:</li>
+      </ol>
+
+      <pre>irm https://claude.ai/install.ps1 | iex</pre>
+
+      <ol start="4">
+        <li>Подожди. Пока программа скачивается, окно молчит. Это нормально, не закрывай его.</li>
+        <li>Закрой окно, открой новое и проверь:</li>
+      </ol>
+
+      <pre>claude --version</pre>
+
+      <p>Появился номер версии — программа на месте. Написано, что claude не распознано, — добавь папку в Path, шаги ниже. Установщик сам этого не делает.</p>
+
+      <p><b>Бери команду только с официального сайта.</b> Она скачивает и сразу запускает программу, поэтому одна подменённая буква в адресе может поставить чужую. Прочитай адрес глазами: claude.ai.</p>
+
+      <p>Что умеет агент, рассказано в статье <a href="/blog/claude-code/">«Claude Code: что это»</a>. Терминал пугает? Есть приложение Claude для Windows, в нём агент открывается во вкладке Code. Скачать его можно на claude.ai/download.</p>
+
+      <h2>Первый запуск</h2>
+
+      <ol>
+        <li>Создай папку для проб, например <code>agent</code> в «Документах». Не открывай агенту весь диск.</li>
+        <li>Открой эту папку в Проводнике, щёлкни по адресной строке, напиши <code>powershell</code> и нажми Enter. Окно откроется сразу в ней.</li>
+        <li>Набери <code>claude</code>. Откроется браузер, войди в аккаунт с подпиской.</li>
+        <li>Напиши первое поручение: «Создай файл plan.txt с тремя делами на завтра. Сначала покажи, что запишешь».</li>
+      </ol>
+
+      <h2>Ошибки Claude Code на Windows: найди свою</h2>
+
+      <p>На русской Windows часть сообщений будет по-русски: «не распознано», «не является внутренней или внешней командой», «выполнение сценариев отключено». Ищи по знакомому слову: irm, claude, fsSL, &amp;&amp;.</p>
+
+      <h3>До установки: команда не запускается</h3>
+
+      <div class="tbl-wrap"><table style="min-width:0;table-layout:fixed;overflow-wrap:anywhere">
+        <thead><tr><th>На экране</th><th>Что случилось</th><th>Что сделать</th></tr></thead>
+        <tbody>
+          <tr><td>'irm' is not recognized</td><td>Открыта командная строка, а не PowerShell</td><td>Закрой, открой PowerShell, вставь команду снова</td></tr>
+          <tr><td>The token '&amp;&amp;' is not a valid statement separator</td><td>В PowerShell вставили команду для командной строки</td><td>Возьми команду с <code>irm</code> из этой статьи</td></tr>
+          <tr><td>matches parameter name 'fsSL' или 'bash' is not recognized</td><td>Это команда для Mac и Linux</td><td>То же: нужна команда с <code>irm</code></td></tr>
+          <tr><td>Вывалилась стена непонятного текста</td><td>Скопирована только половина команды, без <code>| iex</code></td><td>Вставь команду целиком</td></tr>
+          <tr><td>does not support 32-bit Windows</td><td>Чаще всего открыт PowerShell с пометкой (x86)</td><td>Открой обычный «Windows PowerShell». Не помогло — проверь, что система 64-разрядная</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Во время установки</h3>
+
+      <div class="tbl-wrap"><table style="min-width:0;table-layout:fixed;overflow-wrap:anywhere">
+        <thead><tr><th>На экране</th><th>Что случилось</th><th>Что сделать</th></tr></thead>
+        <tbody>
+          <tr><td>The process cannot access the file</td><td>Файл занят: идёт вторая установка или его проверяет антивирус</td><td>Закрой лишние окна PowerShell, подожди пару минут и повтори. Не помогло — вставь в адресную строку Проводника <code>%USERPROFILE%\.claude</code>, удали там только папку <code>downloads</code> и повтори</td></tr>
+          <tr><td>Could not create SSL/TLS secure channel</td><td>Старый способ защиты соединения</td><td>Выполни команду под таблицей, затем в том же окне повтори установку</td></tr>
+          <tr><td>running scripts is disabled on this system</td><td>Ставили через npm, а Windows не даёт запускать его файлы</td><td>Поставь командой с <code>irm</code>, менять настройки Windows не придётся</td></tr>
+        </tbody>
+      </table></div>
+
+      <pre>[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12</pre>
+
+      <h3>После установки</h3>
+
+      <div class="tbl-wrap"><table style="min-width:0;table-layout:fixed;overflow-wrap:anywhere">
+        <thead><tr><th>На экране</th><th>Что случилось</th><th>Что сделать</th></tr></thead>
+        <tbody>
+          <tr><td>'claude' is not recognized</td><td>Windows не знает, где лежит программа</td><td>Открой новое окно. Не помогло — добавь папку в Path, как описано ниже</td></tr>
+          <tr><td>Вместо агента открывается приложение Claude</td><td>Старая версия приложения перехватывает команду</td><td>Обнови приложение Claude</td></tr>
+          <tr><td>That doesn't look like the full code</td><td>Код входа скопирован не целиком</td><td>Скопируй весь код, вместе со знаком # в середине</td></tr>
+          <tr><td>Браузер не открылся</td><td>Windows не передала ссылку</td><td>Нажми в окне клавишу <b>c</b>: ссылка скопируется, вставь её в браузер</td></tr>
+          <tr><td>403 Request not allowed после входа</td><td>Другой аккаунт или бесплатный тариф</td><td>Набери <code>/logout</code>, закрой агента, запусти снова и войди в нужный аккаунт</td></tr>
+        </tbody>
+      </table></div>
+
+      <h2>Как добавить Claude в Path</h2>
+
+      <p>Path — это список папок, в которых Windows ищет программы.</p>
+
+      <ol>
+        <li>Пуск → набери «переменных среды» → «Изменение переменных среды текущего пользователя».</li>
+        <li>В верхнем списке выбери <b>Path</b> → «Изменить» → «Создать».</li>
+        <li>Вставь <code>%USERPROFILE%\.local\bin</code> и нажми «ОК» во всех окнах.</li>
+        <li>Открой новое окно PowerShell и набери <code>claude --version</code>.</li>
+      </ol>
+
+      <p>Ничего больше в этом списке не меняй и не удаляй: им пользуются другие программы.</p>
+
+      <h2>Ошибки нет в списке</h2>
+
+      <p>Если <code>claude</code> запускается, набери в нём <code>/doctor</code>: он проверит установку и предложит исправления. Если агент не открывается, но <code>claude --version</code> показывает номер, выполни в PowerShell <code>claude doctor</code>. Если не распознана и эта команда, вернись к разделу про Path.</p>
+
+      <p>Не помогло — спроси любой чат с ИИ, но дай ему всё нужное:</p>
+
+      <pre>Ставлю Claude Code на Windows [10 или 11].
+      Открыто окно: [PowerShell или командная строка].
+      Команда: [вставь].
+      Ответ на экране целиком: [вставь].
+      Объясни простыми словами, что случилось.
+      Дай одно действие за раз и скажи,
+      что я должен увидеть после него.
+      Не предлагай отключать антивирус
+      и запускать команды с чужих сайтов.</pre>
+
+      <p>Перед отправкой убери из текста коды входа и ключи.</p>
+
+      <h2>Нужны ли Git и WSL</h2>
+
+      <p><b>Git for Windows</b> пригодится, если ты начнёшь делать программы или сайты: с ним агенту доступны команды Bash. Поставить его можно в любой день.</p>
+
+      <p><b>WSL</b> — это Linux внутри Windows. Он нужен тем, кто работает с программами для Linux. Для текстов, роликов и файлов хватает обычной Windows.</p>
+
+      <p class="muted"><b>Где это пригодится.</b> В программе «Миллион без своего продукта» установку агента проходят на третьем уровне, по шагам и с проверкой в конце. <a href="/million/probnaya/">Первая миссия открыта бесплатно →</a></p>
+
+      <h2>Установил. Что дальше</h2>
+
+      <p>Дай агенту одно постоянное дело, иначе через неделю ты о нём забудешь. Как написать для него страницу правил, показано в статье <a href="/blog/sozdat-ii-agenta/">«Как создать ИИ-агента»</a>.</p>
+
+      <p>А если хочется сразу собрать из агентов рабочую систему, посмотри программу <a href="/million/">«Миллион без своего продукта»</a>. За 4 недели ты строишь контент-агентство: агенты пишут сценарии и собирают ролики, ты выбираешь темы и проверяешь. Рассказываешь о готовом продукте, самой программе, и с каждой покупки по твоей ссылке тебе положена половина цены. Партнёром можно стать бесплатно, без покупки. Доход программа не обещает, он зависит от твоей работы.</p>
+
+      <div class="cta">
+        <p><b>Первая миссия программы открыта для всех.</b> Для неё ничего устанавливать не нужно.</p>
+        <p><a class="cta-btn" href="/million/probnaya/">Посмотреть начало программы бесплатно →</a></p>
+      </div>
+
+      <h2>Коротко</h2>
+
+      <ul>
+        <li>Обычный PowerShell, одна команда с <code>irm</code>, новое окно, <code>claude --version</code>.</li>
+        <li>Ошибку ищи по первым словам на экране.</li>
+        <li>«Не распознано» чаще всего лечится новым окном или Path.</li>
+        <li>Команду бери только с официального сайта.</li>
+        <li>Начинай в отдельной папке с одного дела.</li>
+      </ul>
+
+      <p class="muted">Как сделана эта статья: черновик написал ИИ-агент Claude Code, его проверил второй агент-критик. Команды и ошибки взяты из документации Claude Code, открытой 20 декабря 2026 года. Названия пунктов Windows могут немного отличаться в разных версиях.</p>
+    </article>
+
+  </div>
+
+  <footer class="wrap">
+    <a class="back-link" href="/blog/">← Все статьи</a>
+  </footer>
+</main>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Claude Code на Windows: установка по шагам и ошибки по тексту на экране",
+  "description": "Как установить Claude Code на Windows 10 и 11: команда для PowerShell, проверка, первый запуск. И справочник ошибок: найди свою по тексту на экране.",
+  "image": "https://pervye-dengi.com/blog/claude-code-windows/claude-code-windows-okno.webp",
+  "datePublished": "2027-01-24",
+  "dateModified": "2027-01-24",
+  "author": { "@type": "Organization", "name": "Первые деньги" },
+  "publisher": { "@type": "Organization", "name": "Первые деньги", "url": "https://pervye-dengi.com/" },
+  "mainEntityOfPage": "https://pervye-dengi.com/blog/claude-code-windows/"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Как установить Claude Code на Windows?", "acceptedAnswer": { "@type": "Answer", "text": "Открой обычный PowerShell, выполни irm https://claude.ai/install.ps1 | iex, затем открой новое окно и проверь командой claude --version." } },
+    { "@type": "Question", "name": "Работает ли Claude Code на Windows 10?", "acceptedAnswer": { "@type": "Answer", "text": "Да, на 64-разрядной Windows 10 версии 1809 и новее. Нужно от 4 ГБ памяти." } },
+    { "@type": "Question", "name": "Почему claude не распознано как команда?", "acceptedAnswer": { "@type": "Answer", "text": "Windows не видит папку программы. Открой новое окно, а если не поможет, добавь в Path папку %USERPROFILE%\\.local\\bin." } },
+    { "@type": "Question", "name": "Нужен ли WSL для Claude Code на Windows?", "acceptedAnswer": { "@type": "Answer", "text": "Нет. Он работает в самой Windows. WSL пригодится тем, кто пишет программы для Linux." } },
+    { "@type": "Question", "name": "Нужны ли права администратора?", "acceptedAnswer": { "@type": "Answer", "text": "Нет, официальная команда ставит программу в папку пользователя." } },
+    { "@type": "Question", "name": "Можно ли пользоваться Claude Code без терминала?", "acceptedAnswer": { "@type": "Answer", "text": "Да, в приложении Claude для Windows есть вкладка Code." } }
+  ]
+}
+</script>
+</body>
+</html>
