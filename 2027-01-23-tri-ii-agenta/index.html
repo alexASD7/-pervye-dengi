@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Три ИИ-агента в одной папке: как их подружить</title>
+<meta name="description" content="Как работать с несколькими ИИ-агентами сразу: роли Claude Code, Codex и Antigravity, эстафета через файлы на примере одной публикации и готовые запросы.">
+<link rel="canonical" href="https://pervye-dengi.com/blog/tri-ii-agenta/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Первые деньги">
+<meta property="og:title" content="Три ИИ-агента в одной папке: эстафета на одной публикации">
+<meta property="og:description" content="Первый агент нашёл факт, второй написал текст, третий поймал ошибку первого. Как передавать работу по кругу.">
+<meta property="og:url" content="https://pervye-dengi.com/blog/tri-ii-agenta/">
+<meta property="og:image" content="https://pervye-dengi.com/blog/tri-ii-agenta/tri-agenta-estafeta.webp">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/fonts.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="/assets/fonts.css"></noscript>
+<link rel="stylesheet" href="/assets/blog.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-YLG2F15F2E"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-YLG2F15F2E');
+</script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=111682005', 'ym');
+
+    ym(111682005, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/111682005" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head>
+<body>
+<header class="topnav">
+  <div class="topnav-inner">
+    <a class="topnav-logo" href="/">Архитектор будущего</a>
+    <nav class="topnav-links">
+      <a href="/million/">Миллион</a>
+      <a href="/pervye-dengi/">Первые деньги</a>
+      <a href="/blog/" class="active">Блог</a>
+      <a href="/pervye-dengi/#entry">Вход</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <article>
+      <h1 class="display">Три ИИ-агента в одной папке: эстафета на одной публикации</h1>
+
+      <p class="lead"><b>Несколько ИИ-агентов работают вместе, когда у них общая папка, разные роли и письменная передача дела от одного к другому.</b> Смысл в проверке: ошибку легче замечает тот, кто её не делал. Ниже одна публикация проходит через Claude Code, Codex и Antigravity, а запросы можно взять себе.</p>
+
+      <figure>
+        <img src="/blog/tri-ii-agenta/tri-agenta-estafeta.webp" alt="Три цветные лампы на гибких ножках работают над одним рисунком: одна держит лист, вторая кисть, третья высветила красное пятнышко" width="720" height="378">
+        <figcaption>Один начал, второй продолжил, третий заметил ошибку</figcaption>
+      </figure>
+
+      <h2>Нужны ли тебе трое</h2>
+
+      <p>Если агент у тебя первый, остановись на одном: как его собрать, показано в статье <a href="/blog/sozdat-ii-agenta/">«Как создать ИИ-агента»</a>. Второй нужен, когда важна проверка. Третий — когда работы столько, что один всё время упирается в лимит.</p>
+
+      <p>Платить за троих сразу не обязательно. Claude Code работает только по подписке, у Antigravity и Codex есть бесплатный вход с лимитом. Проверь и страну: России и Беларуси нет в официальных списках всех трёх.</p>
+
+      <h2>Кто за что отвечает</h2>
+
+      <div class="tbl-wrap"><table style="min-width:0;table-layout:fixed;overflow-wrap:anywhere">
+        <thead><tr><th>Агент</th><th>Роль в примере</th><th>Если недоступен</th></tr></thead>
+        <tbody>
+          <tr><td><a href="/blog/antigravity/">Antigravity</a></td><td>Разведчик и последний контролёр: ищет факты, проверяет ссылки</td><td>Факты собирает Claude Code по твоим адресам, последнюю проверку делает Codex</td></tr>
+          <tr><td><a href="/blog/claude-code/">Claude Code</a></td><td>Автор: пишет, правит, собирает итог</td><td>Пишет Codex или Antigravity</td></tr>
+          <tr><td><a href="/blog/codex/">Codex</a></td><td>Художник и второй редактор: рисует фон, спорит с текстом</td><td>Фон и замечания берёт Antigravity, последнюю проверку — Claude Code в новом чате</td></tr>
+        </tbody>
+      </table></div>
+
+      <p>Это договорённость, а не закон природы. Писать и проверять умеют все трое. Роли нужны, чтобы двое не правили один файл одновременно.</p>
+
+      <h2>Папка для эстафеты</h2>
+
+      <pre>publikaciya-05/
+        zadacha.md     что делаем и для кого
+        fakty.md       факты с адресами, хозяин Antigravity
+        tekst.md       сам текст, хозяин Claude Code
+        zamechaniya.md замечания, хозяин Codex, «да/нет» ставишь ты
+        itog.md        принято или нет, хозяин Antigravity
+        fon/           картинки
+        gotovo.md      чистый текст после «принято»</pre>
+
+      <p>Открой эту папку во всех трёх программах. <b>У каждого файла один хозяин.</b> Остальные читают его и пишут замечания в свой файл. Тогда ничья работа не затрётся.</p>
+
+      <h2>Эстафета: пять передач</h2>
+
+      <p>Публикация для примера: «Почему хлеб в холодильнике черствеет быстрее, чем на столе». Сначала сам создай <code>zadacha.md</code>: «Тема: почему хлеб в холодильнике черствеет быстрее, чем на столе. Для кого: для тех, кто хранит хлеб дома. Нужно: текст до 150 слов и фон». Делай шаги по очереди. Следующего агента запускай, когда предыдущий назвал готовый файл.</p>
+
+      <h3>1. Разведка: Antigravity</h3>
+
+      <pre>Прочитай zadacha.md.
+      Найди 3–5 надёжных страниц по теме.
+      Запиши в fakty.md каждый факт:
+      номер, что сказано, адрес, дата страницы.
+      Факт без адреса не записывай.
+      Других файлов не меняй.</pre>
+
+      <h3>2. Текст: Claude Code</h3>
+
+      <pre>Прочитай zadacha.md и fakty.md.
+      Напиши текст до 150 слов в tekst.md.
+      Используй только факты из fakty.md,
+      после каждого поставь его номер.
+      Чего не хватает, напиши мне в чат.</pre>
+
+      <h3>3. Спор и фон: Codex</h3>
+
+      <pre>Прочитай tekst.md и fakty.md.
+      Открой адреса из fakty.md: есть ли там факт.
+      Текст не правь. В zamechaniya.md запиши:
+      что не подтверждено, что непонятно
+      новичку, что лишнее. По каждому пункту
+      приведи строку и предложи замену.
+      Потом сделай три фона без надписей
+      и положи в папку fon.</pre>
+
+      <h3>4. Решение: ты и Claude Code</h3>
+
+      <p>Прочитай замечания сам. Поставь «да» или «нет» напротив каждого прямо в <code>zamechaniya.md</code> и выбери фон.</p>
+
+      <pre>Прочитай zamechaniya.md.
+      Внеси в tekst.md только замечания
+      с пометкой «да». Остальное не трогай.
+      Покажи список: было и стало.</pre>
+
+      <h3>5. Последняя проверка: Antigravity</h3>
+
+      <pre>Сверь каждое утверждение в tekst.md
+      со страницами из fakty.md: открой адреса.
+      В itog.md напиши «принято» или
+      «не принято» и причины.
+      Файлы других не исправляй.</pre>
+
+      <p>«Не принято» — нормальный исход. Напиши Claude Code: «Прочитай itog.md и исправь в tekst.md только то, что там названо», потом повтори шаг 5. Когда принято, попроси его сохранить копию без номеров фактов в <code>gotovo.md</code>. Если после второго круга спор не кончился, решаешь ты.</p>
+
+      <h2>Что ловит каждая передача</h2>
+
+      <div class="tbl-wrap"><table style="min-width:0;table-layout:fixed;overflow-wrap:anywhere">
+        <thead><tr><th>Ошибка</th><th>Где заметна</th></tr></thead>
+        <tbody>
+          <tr><td>Факт придуман</td><td>Шаг 3: Codex открывает адрес, а факта там нет</td></tr>
+          <tr><td>Новичок не поймёт слово</td><td>Шаг 3: редактор читает впервые</td></tr>
+          <tr><td>Правка испортила смысл</td><td>Шаг 5: текст снова сверяют с источником</td></tr>
+          <tr><td>Все трое ошиблись одинаково</td><td>Только ты, открыв источник сам</td></tr>
+        </tbody>
+      </table></div>
+
+      <p>Последняя строка важнее всех. Три агента, прочитавшие одну неверную страницу, дружно согласятся. Поэтому цены, законы и советы о здоровье проверяй своими глазами.</p>
+
+      <h2>Если у одного кончился лимит</h2>
+
+      <p>Не жди последней минуты. Когда запас подходит к концу, попроси:</p>
+
+      <pre>Заканчиваем. Запиши в itog-[имя].md:
+      что сделано, в каких файлах,
+      что осталось и какой шаг следующий.</pre>
+
+      <p>Другой агент открывает ту же папку, читает запись и продолжает. Его надо предупредить: «Теперь эту роль берёшь ты». Как растянуть лимит, рассказано в статье <a href="/blog/claude-code-podpiska/">о подписке на Claude Code</a>.</p>
+
+      <h2>Четыре ошибки новичков</h2>
+
+      <ul>
+        <li><b>Все трое пишут один текст.</b> Получаются три похожих черновика и лишний час на выбор.</li>
+        <li><b>Передача на словах.</b> Агенты не слышат чужих разговоров. Чего нет в файле, того для следующего нет.</li>
+        <li><b>Проверяющий сам всё исправляет.</b> Тогда его работу уже никто не проверил.</li>
+        <li><b>Нет копии.</b> Перед эстафетой скопируй папку или сохрани её снимок в git.</li>
+      </ul>
+
+      <p>Пароли, ключи и чужие личные данные в общую папку не клади: её читают сразу три программы.</p>
+
+      <p class="muted"><b>Где это пригодится.</b> В программе «Миллион без своего продукта» такую команду собирают на третьем уровне: Claude Code, Codex и Antigravity передают друг другу публикацию через файлы. <a href="/million/probnaya/">Первая миссия открыта бесплатно →</a></p>
+
+      <h2>Команда есть. Что она делает каждый день</h2>
+
+      <p>Эстафета хороша, когда ей есть что нести. В программе <a href="/million/">«Миллион без своего продукта»</a> три агента работают над одним делом: за 4 недели ты собираешь контент-агентство, где они ищут темы, пишут сценарии и делают ролики, а последнее слово за тобой. Рассказываешь о готовом продукте, самой программе, и с каждой покупки по твоей ссылке тебе положена половина цены. Партнёром можно стать бесплатно, без покупки. Доход программа не обещает, он зависит от твоей работы.</p>
+
+      <div class="cta">
+        <p><b>Первая миссия программы открыта для всех.</b> Посмотри, какую работу агентство делает от ролика до покупки. Агентов для неё ставить не нужно.</p>
+        <p><a class="cta-btn" href="/million/probnaya/">Посмотреть начало программы бесплатно →</a></p>
+      </div>
+
+      <h2>Коротко</h2>
+
+      <ul>
+        <li>Общая папка, разные роли, передача через файлы.</li>
+        <li>У каждого файла один хозяин.</li>
+        <li>Проверяет не тот, кто писал.</li>
+        <li>Одинаковую ошибку троих поймаешь только ты.</li>
+        <li>Одного агента достаточно, пока не понадобилась проверка.</li>
+      </ul>
+
+      <p class="muted">Как сделана эта статья: черновик написал ИИ-агент Claude Code, его проверил второй агент-критик. Лимиты и бесплатные условия у программ меняются, смотри их на официальных сайтах.</p>
+    </article>
+
+  </div>
+
+  <footer class="wrap">
+    <a class="back-link" href="/blog/">← Все статьи</a>
+  </footer>
+</main>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "Три ИИ-агента в одной папке: эстафета на одной публикации",
+  "description": "Как работать с несколькими ИИ-агентами сразу: роли Claude Code, Codex и Antigravity, эстафета через файлы на примере одной публикации и готовые запросы.",
+  "image": "https://pervye-dengi.com/blog/tri-ii-agenta/tri-agenta-estafeta.webp",
+  "datePublished": "2027-01-23",
+  "dateModified": "2027-01-23",
+  "author": { "@type": "Organization", "name": "Первые деньги" },
+  "publisher": { "@type": "Organization", "name": "Первые деньги", "url": "https://pervye-dengi.com/" },
+  "mainEntityOfPage": "https://pervye-dengi.com/blog/tri-ii-agenta/"
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Можно ли использовать несколько ИИ-агентов одновременно?", "acceptedAnswer": { "@type": "Answer", "text": "Да. Открой одну папку в разных программах, раздай роли и передавай работу через файлы. Одну публикацию в каждый момент ведёт один агент." } },
+    { "@type": "Question", "name": "Зачем нужны три агента, если хватает одного?", "acceptedAnswer": { "@type": "Answer", "text": "Для проверки и запаса. Чужую ошибку заметить легче, а если у одного кончился лимит, его роль берёт другой." } },
+    { "@type": "Question", "name": "Нужно ли платить за всех трёх агентов?", "acceptedAnswer": { "@type": "Answer", "text": "Нет. Подписка обязательна только для Claude Code, у Antigravity и Codex есть бесплатный вход с лимитом. Докупай, если упираешься в лимит." } },
+    { "@type": "Question", "name": "Как агенты передают работу друг другу?", "acceptedAnswer": { "@type": "Answer", "text": "Через файлы в общей папке: один записал результат и назвал файл, другой его прочитал и продолжил." } },
+    { "@type": "Question", "name": "Что делать, если агенты спорят?", "acceptedAnswer": { "@type": "Answer", "text": "Попроси каждого показать источник. После двух кругов решай сам." } },
+    { "@type": "Question", "name": "Могут ли агенты испортить чужие файлы?", "acceptedAnswer": { "@type": "Answer", "text": "Могут, если не договориться. Закрепи за каждым файлом хозяина и сделай копию папки перед началом." } }
+  ]
+}
+</script>
+</body>
+</html>
