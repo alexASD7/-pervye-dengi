@@ -10,6 +10,18 @@ function rub(n){return Math.round(n||0).toLocaleString("ru-RU")+" ₽"}
 function dt(t){if(!t)return"";var d=new Date(t);return("0"+d.getDate()).slice(-2)+"."+("0"+(d.getMonth()+1)).slice(-2)+"."+d.getFullYear()}
 function show(id){["in","fm","lg","cab"].forEach(function(x){$(x).hidden=(x!==id)});$("out").hidden=(id!=="cab");window.scrollTo(0,0)}
 function radio(n){var r=document.querySelector("input[name="+n+"]:checked");return r?r.value:""}
+/* личные данные — в хранилище в России (pd.biznespik.ru), касса видит только код партнёра и суммы */
+var PD="https://pd.biznespik.ru/v1";
+function pdPost(p,b){return fetch(PD+p,{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify(b),cache:"no-store"}).then(function(r){return r.json()})}
+function pdLoad(j){
+  if(!j||!j.pd||!j.pd.ticket){if(j)j.pdErr=true;return j}
+  return pdPost("/me.php",{t:j.pd.ticket}).catch(function(){return null}).then(function(d){
+    if(!d||!d.ok||!d.partner){j.pdErr=true;return j}
+    var P=d.partner;j.partner.name=P.name;j.partner.email=P.email;j.partner.tax=P.tax;j.partner.age=P.age;
+    if(j.ord){var o=d.ord||{};j.ord.abroad=P.tax==="abroad";j.ord.fio=o.fio||"";j.ord.inn=o.inn||P.inn||"";j.ord.address=o.address||"";j.ord.pages=o.pages||[]}
+    if(d.payee){var y=j.payee||{card:d.payee.card,cardOk:true,holdUntil:0};y.fio=d.payee.fio;y.status=d.payee.status;y.card=y.card||d.payee.card;y.holdUntil=Math.max(y.holdUntil||0,d.payee.holdUntil||0);j.payee=y}
+    j.payeePending=!!d.payeePending;return j})
+}
 function copy(t,b){
   function ok(){var o=b.textContent;b.textContent="Скопировано";b.classList.add("on");setTimeout(function(){b.textContent=o;b.classList.remove("on")},1800)}
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,fb);else fb();
@@ -17,47 +29,76 @@ function copy(t,b){
 }
 
 /* ---------- анкета ---------- */
+var JT="";
 function join(){
   var e=$("f-err"),b=$("b-send");
   var body={name:$("f-name").value,email:$("f-email").value,tg:$("f-tg").value,country:$("f-country").value,tax:radio("tax"),inn:$("f-inn").value,agree:$("f-agree").checked,site:$("f-site").value};
   e.textContent="Отправляю…";b.disabled=true;
-  fetch("/pay/partner/join"+(KEY?"?key="+encodeURIComponent(KEY):""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(j){
-    b.disabled=false;
+  /* 1) касса: код партнёра и билет, без личных данных; 2) хранилище: анкета с билетом */
+  (JT?Promise.resolve({ok:true,ticket:JT}):fetch("/pay/partner/join"+(KEY?"?key="+encodeURIComponent(KEY):""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({agree:body.agree,site:body.site})}).then(function(r){return r.json()})).then(function(j){
+    if(!j||!j.ok||!j.ticket)return j;JT=j.ticket;body.t=JT;return pdPost("/join.php",body)}).then(function(j){
+    b.disabled=false;if(j&&j.retry)JT="";
     if(!j||!j.ok){e.textContent=(j&&j.error)||"Не получилось. Попробуй ещё раз.";var f=j&&j.field&&$("f-"+j.field);if(f&&f.focus)f.focus();return}
     if(!j.code){e.textContent="Анкета отправлена.";return}
-    e.textContent="";enter(j.code,false,true);
+    JT="";e.textContent="";enter(j.code,false,true);
   }).catch(function(){b.disabled=false;e.textContent="Нет связи с сервером. Проверь интернет и попробуй ещё раз."});
 }
 
 /* ---------- реквизиты для выплат (ЮKassa «Выплаты») ---------- */
-var CARD={token:"",mask:""};
+var CARD={token:"",mask:""},MAN=false;
 function payeeHtml(j){
-  var y=j.payee,h='';
+  var y=j.payee,h='';MAN=j.payoutMode==="manual";
   if(j.telegram){h+='<h2 class="mt">Уведомления в Telegram</h2>';
     h+=j.telegram.connected?'<p>Подключены: о каждой продаже по твоей ссылке и о каждой выплате тебе придёт сообщение.</p>':'<p>Получай сообщение о каждой продаже по твоей ссылке и о каждой выплате. Нажми кнопку, откроется наш бот, нажми в нём «Запустить».</p><p><a class="btn" href="'+esc(j.telegram.link)+'" target="_blank" rel="noopener">Подключить уведомления</a></p>';}
   if(j.bot){h+='<h2 class="mt">Подключить бота</h2><p>Твой бот выдаёт каждому человеку личную ссылку на программу и сам узнаёт, купил человек или нет: кто не купил — получает 7 дней полезных сообщений, кто купил — 7 дней поддержки, чтобы не откладывал старт. Подключает бота ИИ-агент (миссия 4-3): он даст тебе адрес бота. Вставь его сюда, нажми «Сохранить» и отдай агенту ключ, который появится ниже.</p>';
     h+='<label class="fld"><span>Адрес бота (даёт агент)</span><input id="bt-url" maxlength="300" placeholder="https://…" value="'+esc(j.bot.url)+'"></label><p><button class="btn" type="button" id="bt-save">Сохранить</button> '+(j.bot.url?'<button class="b2 lt" type="button" id="bt-test">Проверить связь</button>':'')+'</p><p class="err" id="bt-err" role="status"></p>';
     if(j.bot.key)h+='<p class="sm">Данные для агента (скопируй и отправь ему целиком):</p><div class="lnk"><code id="bt-data" style="white-space:pre-wrap">'+esc("Ключ бота: "+j.bot.key+"\nЛичная ссылка: "+j.bot.linkTemplate+"<метка человека>\nЗапасной путь: "+j.bot.eventsUrl)+'</code><button class="cp" type="button" id="bt-cp">Скопировать</button></div>';}
   h+='<h2 class="mt">Реквизиты для выплат</h2>';
-  if(j.payeePending)h+='<p class="note" style="color:var(--tx)"><b>Подтверди реквизиты.</b> Мы отправили письмо на '+esc(j.partner.email)+'. Нажми в нём «Подтвердить реквизиты»: без этого реквизиты не сохранятся. Так никто, кроме тебя, не сможет поменять карту для выплат.</p>';
-  if(y&&y.holdUntil>Date.now())h+='<p class="note" style="color:var(--tx)">Карта недавно изменена. Выплаты на неё начнутся '+dt(y.holdUntil)+': это защита от смены реквизитов чужим человеком.</p>';
+  if(j.payeePending)h+='<p class="note" style="color:var(--tx)"><b>Подтверди реквизиты.</b> Мы отправили письмо на '+esc(j.partner.email)+'. Нажми в нём «Подтвердить реквизиты»: без этого реквизиты не сохранятся. Так никто, кроме тебя, не сможет поменять реквизиты.</p>';
+  if(y&&y.holdUntil>Date.now())h+='<p class="note" style="color:var(--tx)">Реквизиты недавно изменены. Выплаты на них начнутся '+dt(y.holdUntil)+': это защита от смены реквизитов чужим человеком.</p>';
   if(y&&y.cardOk){
-    h+='<p>Получатель: <b>'+esc(y.fio)+'</b>, '+(y.status==="ip"?"ИП":"самозанятый")+'. Карта: <b>'+esc(y.card||"добавлена")+'</b>. Выплаты уходят на неё автоматически на 15-й день после каждой оплаты.</p>';
-    if(y.status==="npd")h+='<p class="note" style="color:var(--tx)">После каждой выплаты выбей чек в приложении «Мой налог»: доход от индивидуального предпринимателя, ИНН '+'910214902670'+', услуга «Партнёрское вознаграждение», сумма — как в выплате. Это обязанность самозанятого, займёт минуту.</p>';
+    h+='<p>Получатель: <b>'+esc(y.fio)+'</b>, '+(y.status==="ip"?"ИП":"самозанятый")+(MAN?'. Счёт: <b>'+esc(y.card||"добавлен")+'</b>. Мы переводим деньги в течение 3 рабочих дней, начиная с 15-го дня после каждой оплаты.</p>':'. Карта: <b>'+esc(y.card||"добавлена")+'</b>. Выплаты уходят на неё автоматически на 15-й день после каждой оплаты.</p>');
+    if(y.status==="npd")h+='<p class="note" style="color:var(--tx)">После каждой выплаты выбей чек в приложении «Мой налог»: доход от индивидуального предпринимателя, ИНН '+'910214902670'+', услуга «Партнёрское вознаграждение», сумма — как в выплате. Это обязанность самозанятого, займёт минуту.</p>'+npdHelp(false);
     else h+='<p class="note" style="color:var(--tx)">Учитывай каждую выплату как доход ИП по своему налоговому режиму.</p>';
     h+='<p><button class="b2 lt" type="button" id="y-edit">Изменить реквизиты</button></p><div id="y-form" hidden>'+payeeForm(y)+'</div>';
   }else{
     if(y&&!y.cardOk)h+='<p class="note" style="color:var(--tx)">Последняя выплата не прошла: банк не принял карту. Добавь карту ещё раз, и выплата уйдёт автоматически.</p>';
-    h+='<p>Выплаты уходят автоматически на 15-й день после оплаты на карту получателя. Получатель — самозанятый или ИП: это можешь быть ты или кто-то из семьи. Пока реквизитов нет, начисления копятся и ждут.</p><div id="y-form">'+payeeForm(y)+'</div>';
+    h+='<p>'+(MAN?'Мы переводим деньги на твой счёт в течение 3 рабочих дней, начиная с 15-го дня после оплаты.':'Выплаты уходят автоматически на 15-й день после оплаты на твою карту.')+' Для выплат нужен статус самозанятого или ИП. Пока реквизитов нет, начисления копятся и ждут.</p>'+npdHelp(true)+'<div id="y-form">'+payeeForm(y)+'</div>';
   }
   return h;
 }
+/* как стать самозанятым: цифры и порядок сверены с npd.nalog.ru 30.12.2026 */
+function npdHelp(open){
+  function d(t,b){return'<details class="zd nh"><summary>'+t+'</summary>'+b+'</details>'}
+  function a(u,t){return'<a href="'+u+'" target="_blank" rel="noopener">'+t+'</a>'}
+  var h='<p>Самозанятый — это обычный человек, который официально получает деньги за свою работу. Регистрация бесплатная и занимает около 10 минут в телефоне. В налоговую ходить не нужно, отчёты сдавать не нужно, основную работу бросать не нужно.</p>'+
+  '<h3>Сколько ты получишь с одной продажи</h3><div class="tbl"><table><tbody>'+
+  '<tr><td>Мы переводим тебе</td><td><b>4 995 ₽</b></td></tr>'+
+  '<tr><td>Твой налог сначала: 4%</td><td>около 200 ₽, остаётся <b>4 795 ₽</b></td></tr>'+
+  '<tr><td>Твой налог потом: 6%</td><td>около 300 ₽, остаётся <b>4 695 ₽</b></td></tr></tbody></table></div>'+
+  '<p>Ставка для выплат от ИП — 6%. Новичку государство один раз даёт бонус 10 000 ₽, и пока он не потрачен, ты платишь 4%. При таких выплатах бонуса хватает примерно на 100 продаж. Приложение всё считает само. Нет дохода — нет и налога.</p>'+
+  '<h3>Кто что платит</h3><ul class="rules"><li><b>Мы</b> переводим твою половину целиком. Комиссии платёжных систем и налоги со своей доли платим сами.</li><li><b>Ты</b> платишь только свой налог, 4% или 6%. Он приходит в приложение раз в месяц.</li></ul>'+
+  '<h3>Как оформиться</h3><ol class="zway pz"><li><b>Скачай приложение «Мой налог».</b> Это бесплатное приложение налоговой службы. Бери его по ссылке с '+a("https://npd.nalog.ru/app/","официального сайта")+'. Нет смартфона — там же есть версия для компьютера.</li>'+
+  '<li><b>Выбери, как войти.</b> Проще всего через Госуслуги: нужны только логин и пароль, паспорт не понадобится. Можно войти по ИНН и паролю от личного кабинета налоговой. Если нет ни того ни другого, выбери вход по паспорту: приложение попросит отсканировать его камерой и сделать фото лица.</li>'+
+  '<li><b>Подтверди номер телефона и выбери регион,</b> где работаешь. Он может не совпадать с пропиской.</li>'+
+  '<li><b>Проверь свои данные и подтверди регистрацию.</b> Обычно статус появляется сразу, но налоговая может проверять заявление до 6 дней.</li>'+
+  '<li><b>Вернись сюда и заполни реквизиты ниже.</b> Свой ИНН ты найдёшь в приложении, в профиле. Перед каждой выплатой мы проверяем статус в налоговой, присылать нам справки не нужно.</li></ol>'+
+  d("Какие документы нужны",'<p>Бумажных заявлений нет. Для входа через Госуслуги или кабинет налоговой документы не нужны, только логин и пароль. Для входа по паспорту нужен паспорт гражданина России и телефон с камерой.</p><p>Граждане Беларуси, Армении, Казахстана, Киргизии и Украины тоже могут оформиться. Для этого нужны ИНН и пароль от личного кабинета российской налоговой: их выдают в налоговой инспекции по документу, удостоверяющему личность.</p>')+
+  d("Что делать, когда пришла выплата",'<p>Выбей чек в тот же день, это займёт минуту:</p><ol class="rules"><li>Открой «Мой налог» и нажми «Новая продажа».</li><li>Название услуги: «Партнёрское вознаграждение».</li><li>Сумма: ровно столько, сколько пришло.</li><li>Кому: «Юридическому лицу или ИП». Впиши ИНН 910214902670 и название: ИП Рыжова Валентина Николаевна.</li><li>Нажми «Выдать чек» и сохрани его.</li></ol>')+
+  d("Как и когда платить налог",'<p>До 12-го числа следующего месяца в приложении появится сумма. Оплати её до 28-го числа картой прямо в приложении или включи автоплатёж. Если налог за месяц не больше 100 ₽, он переносится на следующий.</p><p>Пример: в марте пришли две выплаты, 9 990 ₽. До 12 апреля приложение покажет налог, около 400 ₽ с бонусом или 600 ₽ без него. Заплатить нужно до 28 апреля.</p>')+
+  d("Я работаю по трудовому договору. Можно?",'<p>Да. Зарплата в этот доход не входит, трудовой стаж на работе не прерывается. Для государственных и муниципальных служащих есть ограничение: им самозанятость разрешена только для сдачи жилья в аренду.</p>')+
+  d("Мне ещё нет 18 лет",'<p>С 14 лет можно оформиться с письменного согласия родителей. Но в нашей программе анкету заполняет и выплаты получает взрослый из семьи, на которого оформлены аккаунты в соцсетях. Значит, и статус оформляет он.</p>')+
+  d("Есть ли ограничение по доходу",'<p>Да, 2,4 млн ₽ за календарный год. Это около 480 продаж. Если приближаешься к этой сумме, заранее напиши нам в поддержку.</p>')+
+  d("Можно получать деньги без статуса?",'<p>Нет. Приводить покупателей можно уже сейчас: начисления копятся в кабинете и не сгорают. Как только оформишь статус и добавишь реквизиты, мы их выплатим.</p>')+
+  d("Можно ли потом отказаться",'<p>Да, в любой момент: в приложении открой «Профиль» и нажми «Сняться с учёта». Останется заплатить налог с уже полученных денег. Потом можно зарегистрироваться снова.</p>');
+  return'<details class="zd nh nm"'+(open?" open":"")+'><summary>Как стать самозанятым и получать выплаты</summary>'+h+'</details>';
+}
 function payeeForm(y){
-  return '<label class="fld"><span>Фамилия, имя и отчество получателя</span><input id="y-fio" maxlength="120" autocomplete="name" value="'+esc(y&&y.fio||"")+'"><small>Как в паспорте. Получателем может быть кто-то из семьи: тогда здесь его данные.</small></label>'+
-  '<label class="fld"><span>ИНН получателя</span><input id="y-inn" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="12 цифр"></label>'+
-  '<fieldset class="ch2" id="y-status"><legend>Статус получателя</legend><label><input type="radio" name="ystatus" value="npd"'+(y&&y.status==="npd"?" checked":"")+'> Самозанятый</label><label><input type="radio" name="ystatus" value="ip"'+(y&&y.status==="ip"?" checked":"")+'> Индивидуальный предприниматель</label></fieldset>'+
-  '<div class="fld"><span>Карта получателя</span><div id="yk-card"></div><small id="y-card">Номер карты вводится в защищённую форму ЮKassa. Мы его не видим и не храним.</small></div>'+
-  '<label class="agr"><input type="checkbox" id="y-agree"> Я — получатель выплат и принимаю <a href="usloviya/" target="_blank" rel="noopener">условия партнёрской программы</a> от своего имени.</label>'+
+  return '<label class="fld"><span>Твои фамилия, имя и отчество</span><input id="y-fio" maxlength="120" autocomplete="name" value="'+esc(y&&y.fio||"")+'"><small>Как в паспорте. Выплаты получает сам партнёр.</small></label>'+
+  '<label class="fld"><span>Твой ИНН</span><input id="y-inn" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="12 цифр"></label>'+
+  '<fieldset class="ch2" id="y-status"><legend>Твой статус</legend><label><input type="radio" name="ystatus" value="npd"'+(y&&y.status==="npd"?" checked":"")+'> Самозанятый</label><label><input type="radio" name="ystatus" value="ip"'+(y&&y.status==="ip"?" checked":"")+'> Индивидуальный предприниматель</label></fieldset>'+
+  (MAN?'<label class="fld"><span>Номер счёта</span><input id="y-acc" inputmode="numeric" maxlength="26" autocomplete="off" placeholder="20 цифр"><small>Это номер счёта, а не карты. Он есть в приложении банка, в разделе «Реквизиты счёта».</small></label><label class="fld"><span>БИК банка</span><input id="y-bik" inputmode="numeric" maxlength="11" autocomplete="off" placeholder="9 цифр"><small>Стоит там же, рядом с номером счёта.</small></label>':'<div class="fld"><span>Твоя карта</span><div id="yk-card"></div><small id="y-card">Номер карты вводится в защищённую форму ЮKassa. Мы его не видим и не храним.</small></div>')+
+  '<label class="agr"><input type="checkbox" id="y-agree"> Это мои реквизиты, и я принимаю <a href="usloviya/" target="_blank" rel="noopener">условия партнёрской программы</a>.</label>'+
   '<button class="btn" type="button" id="y-save">Сохранить реквизиты</button><p class="err" id="y-err" role="status"></p>';
 }
 function payeeWidget(agent){
@@ -87,8 +128,9 @@ function payeeBind(j){
   var sv=$("y-save");if(!sv)return;
   sv.addEventListener("click",function(){
     var e=$("y-err");e.textContent="Сохраняю…";sv.disabled=true;
-    var body={fio:$("y-fio").value,inn:$("y-inn").value,status:radio("ystatus"),agree:$("y-agree").checked,token:CARD.token,mask:CARD.mask};
-    fetch("/pay/partner/payee?code="+encodeURIComponent(code)+(KEY?"&key="+encodeURIComponent(KEY):""),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json()}).then(function(x){
+    var body={fio:$("y-fio").value,inn:$("y-inn").value,status:radio("ystatus"),agree:$("y-agree").checked,token:CARD.token,mask:CARD.mask,acc:$("y-acc")?$("y-acc").value:"",bik:$("y-bik")?$("y-bik").value:""};
+    body.t=j.pd&&j.pd.ticket;body.key=KEY;delete body.token;delete body.mask;
+    pdPost("/payee.php",body).then(function(x){
       sv.disabled=false;if(x&&x.ok){e.textContent="";enter(code,true)}else e.textContent=(x&&x.error)||"Не получилось. Попробуй ещё раз.";
     }).catch(function(){sv.disabled=false;e.textContent="Нет связи с сервером."});
   });
@@ -100,7 +142,7 @@ function enter(c,silent,fresh){
   $("l-err").textContent=silent?"":"Проверяю код…";
   fetch("/pay/partner/me?code="+encodeURIComponent(c),{cache:"no-store"}).then(function(r){
     if(r.status===403){var x=new Error("code");x.code=1;throw x}return r.json();
-  }).then(function(j){
+  }).then(pdLoad).then(function(j){
     code=c;put(CK,c);
     var u=new URL(location.href);if(u.searchParams.has("code")){u.searchParams.delete("code");history.replaceState(null,"",u.pathname+u.search)}
     $("l-err").textContent="";render(j,fresh);
@@ -115,11 +157,14 @@ function render(j,fresh){
   $("pc").textContent="партнёр "+j.partner.code;
   h+='<div class="hd"><div class="w"><span class="l">Партнёрский кабинет</span><h1>'+(fresh?"Готово, ":"")+esc(j.partner.name)+'</h1>';
   if(fresh)h+='<p>Теперь ты партнёр. Мы отправили на '+esc(j.partner.email)+' письмо со ссылкой для входа и кодом. Сохрани это письмо.</p>';
+  if(j.pdErr)h+='<p class="note" style="color:var(--tx)"><b>Не загрузились личные данные</b> (имя, данные для маркировки, реквизиты). Ничего не заполняй заново: обнови страницу через минуту.</p>';
   if(j.saleOpen===false)h+='<p class="note" style="color:var(--tx)">Продукт пока не продаётся. Продажи откроются, когда мы начнём выкладывать свои ролики. Ссылка уже закреплена за тобой, и переходы по ней считаются с первого дня.</p>';
   var blk=j.link?(j.adLine+"\n"+j.link):"";
   if(blk){h+='<div class="lnk"><code id="lk" style="white-space:pre-wrap">'+esc(blk)+'</code><button class="cp" type="button" id="b-cp">Скопировать</button></div>';
-    h+='<p class="sm">Это готовая ссылка с пометкой о рекламе, как требует закон. Копируй блок целиком и ставь в шапку профиля и в сообщения бота.</p>'}
+    h+='<p class="sm">Это готовая ссылка с пометкой о рекламе, как требует закон. Копируй блок целиком и ставь в шапку профиля и в сообщения бота.</p>';if(window.ordEditHtml)h+=ordEditHtml(j)}
+  else if(window.ordHtml)h+=ordHtml(j);
   else h+='<p class="note" style="color:var(--tx)"><b>Ссылка готовится.</b> Твой личный код уже закреплён за тобой навсегда. Сейчас мы регистрируем ссылку у оператора рекламных данных, как требует закон. Обычно это занимает до суток. Когда всё будет готово, здесь появится блок «ссылка и пометка о рекламе» с кнопкой «Скопировать». До этого ничего не публикуй.</p>';
+  if(window.ordViewsHtml)h+=ordViewsHtml(j);
   h+='</div></div>';
   h+='<div class="sec"><div class="w"><h2>Переходы и оплаты</h2><p>Здесь цифры за всё время и за последние 30 дней.</p><div class="fn">';
   h+='<div><b>'+f.click.total+'</b><span>перешли по ссылке</span><em>30 дней: '+f.click.d30+'</em></div>';
@@ -127,7 +172,7 @@ function render(j,fresh){
   h+='<div><b>'+b.count+'</b><span>оплатили</span></div>';
   h+='<div><b>'+rub(b.hold+b.ready+b.requested+b.paid)+'</b><span>начислено всего</span></div></div>';
   h+='<h2 class="mt">Деньги</h2><div class="bl"><div><b>'+rub(b.hold)+'</b><span>ждёт выплаты на 15-й день</span></div><div class="r"><b>'+rub(b.ready)+'</b><span>к выплате</span></div><div><b>'+rub(b.requested)+'</b><span>выплачивается</span></div><div><b>'+rub(b.paid)+'</b><span>выплачено</span></div></div>';
-  h+='<div class="pay"><p class="empty">На 15-й день после оплаты выплата уходит автоматически. Минимальной суммы нет: каждая продажа выплачивается отдельно.'+(b.ready>0?' Сейчас к выплате '+rub(b.ready)+': она уйдёт, как только в кабинете будут реквизиты самозанятого или ИП.':'')+'</p></div>';
+  h+='<div class="pay"><p class="empty">'+(j.payoutMode==="manual"?'Мы переводим деньги в течение 3 рабочих дней, начиная с 15-го дня после оплаты. Минимальной суммы нет.':'На 15-й день после оплаты выплата уходит автоматически. Минимальной суммы нет: каждая продажа выплачивается отдельно.')+(b.ready>0&&!(j.payee&&j.payee.cardOk)?' Сейчас к выплате '+rub(b.ready)+': чтобы получить их, добавь ниже реквизиты.':'')+'</p></div>';
   h+=payeeHtml(j);
   h+='<h2 class="mt">Продажи</h2>';
   if(!j.sales.length)h+='<p class="empty">Пока продаж нет. Здесь появится каждая оплата по твоей ссылке.</p>';
@@ -140,7 +185,7 @@ function render(j,fresh){
   h+='<h2 class="mt">Главное</h2><ul class="rules"><li>В конце ролика или поста говори, куда нажать: «ссылка в шапке профиля». Или попроси зрителей написать кодовое слово, и бот пришлёт им ссылку.</li><li>Ссылку бери только отсюда, кнопкой «Скопировать»: пометку о рекламе мы уже оформили. Не меняй в ней ни одного знака, иначе продажа не засчитается.</li><li>Тебе начисляется ровно половина цены продукта: с «Миллиона без своего продукта» за 9 990 ₽ — 4 995 ₽. Комиссии платёжных систем и наши налоги мы платим из своей половины, из твоей ничего не вычитается.</li><li>Не обещай людям доход, суммы и сроки.</li><li>Ссылка твоя навсегда. Человека, который перешёл по ней, сайт помнит 400 дней: если он купит через месяц, продажа всё равно засчитается тебе. Если до покупки он перейдёт по ссылке другого партнёра, продажа достанется тому, чья ссылка была последней.</li><li>Приводить людей по твоей ссылке может и целая команда: как делить доход, вы решаете сами.</li></ul>';
   h+='<p class="sm" style="margin-top:28px">Если появился вопрос, напиши в круглосуточный <a href="https://t.me/ervyedengi_support_bot">бот поддержки в Telegram</a>.</p></div></div>';
   $("cab").innerHTML=h;show("cab");
-  payeeBind(j);botBind(j);
+  payeeBind(j);botBind(j);if(window.ordBind)ordBind(j,code,function(){enter(code,true)});
   var bc=$("b-cp");if(bc)bc.addEventListener("click",function(){copy(blk,this)});
   var bp=$("b-pay");if(bp)bp.addEventListener("click",function(){
     bp.disabled=true;$("p-err").textContent="Отправляю заявку…";

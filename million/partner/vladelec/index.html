@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/brend/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/million/kabinet/assets/kabinet.css?v=750a56a8">
-<link rel="stylesheet" href="../assets/partner.css?v=0d2e9360">
+<link rel="stylesheet" href="../assets/partner.css?v=f4589840">
 <style>
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
 .kp div{border:1px solid var(--ln,#ddd);border-radius:12px;padding:12px}.kp b{display:block;font-size:22px}.kp span{font-size:13px;opacity:.75}
@@ -43,6 +43,7 @@ var K="pd-owner",key=null,L=null,TAB="sv",DAY=864e5;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function rub(n){return Math.round(n||0).toLocaleString("ru-RU")+" ₽"}
+function rub2(n){return(n||0).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽"}
 function d0(t){if(!t)return"—";var d=new Date(t);return("0"+d.getDate()).slice(-2)+"."+("0"+(d.getMonth()+1)).slice(-2)+"."+d.getFullYear()}
 function dt(t){if(!t)return"—";var d=new Date(t);return d0(t)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
 function ymd(t){var d=new Date(t);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
@@ -55,7 +56,23 @@ var TAX={npd:"самозанятый",ip:"ИП",none:"пока без стату
 var PR={million:"Миллион без своего продукта",dengi:"Первые деньги",kapital:"Первый капитал"};
 function tag(m,s){var x=m[s]||[s,""];return'<span class="tag '+x[1]+'">'+esc(x[0])+"</span>"}
 function kp(a){return'<div class="kp">'+a.map(function(x){return"<div><b>"+esc(x[1])+"</b><span>"+esc(x[0])+"</span></div>"}).join("")+"</div>"}
-function api(q){return fetch("/pay/partner/owner"+(q||""),{headers:{"X-Owner-Key":key},cache:"no-store"}).then(function(r){if(r.status===403)throw 1;return r.json()})}
+function api(q){return fetch("/pay/partner/owner"+(q||""),{headers:{"X-Owner-Key":key},cache:"no-store"}).then(function(r){if(r.status===403)throw 1;return r.json()}).then(pdFill)}
+/* личные данные партнёров — из хранилища в России (pd.biznespik.ru), тем же ключом владельца */
+var PD="https://pd.biznespik.ru/v1";
+function pdFill(j){
+  var n={};(j.partners||[]).concat(j.manual||[],j.sales||[],j.payouts||[]).forEach(function(x){if(x&&x.code)n[x.code]=1});if(j.partner)n[j.partner.code]=1;
+  var list=Object.keys(n);if(!list.length)return j;
+  return fetch(PD+"/owner.php",{method:"POST",headers:{"Content-Type":"text/plain;charset=UTF-8"},body:JSON.stringify({key:key,nicks:list}),cache:"no-store"}).then(function(r){return r.json()}).then(function(x){
+    if(!x||!x.ok)throw 0;var D=x.pd||{};function nm(c){return D[c]&&D[c].name||c}
+    function pf(p,d){p.name=d.name||p.code;p.email=d.email||"";p.tg=d.tg||"";p.country=d.country||"";p.age=d.age||"";p.tax=d.tax||"";p.inn=d.inn||""}
+    (j.partners||[]).forEach(function(p){var d=D[p.code]||{};pf(p,d);if(p.payee&&d.payee){p.payee.fio=d.payee.fio;p.payee.status=d.payee.status}});
+    (j.manual||[]).forEach(function(m){var y=(D[m.code]||{}).payee||{};m.name=nm(m.code);m.fio=y.fio||"";m.inn=y.inn||"";m.status=y.status||"";m.acc=y.acc||"";m.bik=y.bik||""});
+    (j.sales||[]).concat(j.payouts||[]).forEach(function(s){if(s.code)s.name=nm(s.code)});
+    if(j.partner){var d=D[j.partner.code]||{};pf(j.partner,d);
+      if(j.payee&&d.payee){j.payee.fio=d.payee.fio;j.payee.inn=d.payee.inn;j.payee.status=d.payee.status}
+      if(j.ord&&d.ord){j.ord.fio=d.ord.fio;j.ord.inn=d.ord.inn;j.ord.address=d.ord.address;j.ord.pages=d.ord.pages}}
+    return j}).catch(function(){j.pdErr=true;(j.manual||[]).forEach(function(m){m.fio="личные данные не загрузились — обнови страницу";m.acc="—";m.bik="—"});return j})
+}
 function show(id){["lg","ms","pp"].forEach(function(x){$(x).hidden=x!==id});$("out").hidden=id==="lg";window.scrollTo(0,0)}
 function login(k,silent){key=k;$("e").textContent=silent?"":"Загружаю…";
   api().then(function(j){put(k);L=j;route()}).catch(function(x){key=null;show("lg");$("e").textContent=x===1?"Ключ не подошёл.":"Нет связи с сервером.";if(x===1)del()})}
@@ -79,7 +96,7 @@ function perSel(id){return'<select id="'+id+'">'+[["7","7 дней"],["30","30 �
 
 function main(){
   show("ms");
-  $("sy").innerHTML="Сверка с ЮKassa: "+(L.sync?dt(Date.parse(L.sync)):"ещё не было")+(L.partnerOpen?" · программа открыта":" · программа пока закрыта для новых партнёров")+' · <button class="bk" id="rf">обновить</button>';
+  $("sy").innerHTML=(L.pdErr?"<b>Личные данные партнёров не загрузились из хранилища — обнови страницу.</b> ":"")+"Сверка с ЮKassa: "+(L.sync?dt(Date.parse(L.sync)):"ещё не было")+(L.partnerOpen?" · программа открыта":" · программа пока закрыта для новых партнёров")+' · <button class="bk" id="rf">обновить</button>';
   $("rf").onclick=function(){reload().then(main)};
   [].forEach.call($("tb").children,function(b){b.className=b.getAttribute("data-t")===TAB?"on":"";b.onclick=function(){location.hash="t/"+b.getAttribute("data-t")}});
   ({sv:tabSv,pa:tabPa,sa:tabSa,po:tabPo})[TAB]();
@@ -151,8 +168,10 @@ function tabPo(){
     if(!s.hasPayee||s.paused){blocked.push(s);return}
     var k=s.status==="ready"?ymd(now):ymd(s.readyAt);(q[k]=q[k]||{day:k,n:0,sum:0,who:{}});q[k].n++;q[k].sum+=s.commission;q[k].who[s.name]=1});
   var ql=Object.keys(q).sort().map(function(k){return q[k]}),next7=ql.filter(function(x){return Date.parse(x.day)<now+7*DAY}).reduce(function(a,x){return a+x.sum},0);
-  var h=kp([["Уйдёт в ближайшие 7 дней",rub(next7)],["Всего в очереди",rub(ql.reduce(function(a,x){return a+x.sum},0))],["Ждут реквизитов или на паузе",rub(blocked.reduce(function(a,s){return a+s.commission},0))]]);
-  h+='<p class="mut">Столько должно быть на балансе выплат в ЮKassa, чтобы все выплаты ушли вовремя. Комиссия ЮKassa (2,8% + 30 ₽ за выплату) — сверху, из нашей доли.</p>';
+  var M=L.manual||[],man=L.payoutMode==="manual";
+  var mh=man?'<h2>Перевести сейчас</h2>'+(M.length?'<p class="mut">Переведи сумму на счёт, в назначении напиши «Партнёрское вознаграждение по оферте, НДС не облагается», потом нажми «Перевёл». Нажимай только после перевода.</p><div class="kp" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">'+M.map(function(x,i){return'<div><b>'+rub2(x.sum)+'</b><p style="margin:6px 0">'+esc(x.fio)+'<br><span>'+esc(TAX[x.status]||x.status)+", ИНН "+esc(x.inn)+", продаж: "+x.ids.length+(x.test?" · тестовый":"")+'</span></p>'+(x.npd==="yes"||x.npd==="ip"?'<p style="margin:6px 0">'+(x.npd==="yes"?'ФНС подтвердила статус самозанятого':'Получатель — ИП. Проверь, что запись действует: egrul.nalog.ru')+'</p><p style="margin:6px 0"><span>Счёт</span><br>'+esc(x.acc)+'<br><span>БИК</span><br>'+esc(x.bik)+'</p><button class="sm2" data-mp="'+i+'">Перевёл</button>':'<p style="margin:6px 0"><b>'+(x.npd==="no"?'Не переводи: статуса самозанятого нет. Партнёру отправлено сообщение.':'Статус самозанятого ещё не проверен')+'</b></p><button class="sm2" data-np="'+i+'">'+(x.npd==="no"?'Проверить ещё раз':'Проверить статус')+'</button>')+'</div>'}).join("")+'</div><p class="err" id="mpe" role="status"></p>':'<p class="mut">Сейчас переводить некому.</p>'):"";
+  var h=mh+kp([["Уйдёт в ближайшие 7 дней",rub(next7)],["Всего в очереди",rub(ql.reduce(function(a,x){return a+x.sum},0))],["Ждут реквизитов или на паузе",rub(blocked.reduce(function(a,s){return a+s.commission},0))]]);
+  if(!man)h+='<p class="mut">Столько должно быть на балансе выплат в ЮKassa, чтобы все выплаты ушли вовремя. Комиссия ЮKassa (2,8% + 30 ₽ за выплату) — сверху, из нашей доли.</p>';
   h+='<h2>Очередь выплат по датам</h2>'+(ql.length?'<div class="tw"><table><thead><tr><th>Дата</th><th>Выплат</th><th>Сумма</th><th>Кому</th></tr></thead><tbody>'+ql.map(function(x){return"<tr><td>"+x.day.split("-").reverse().join(".")+(x.day===ymd(now)?" (сегодня)":"")+"</td><td>"+x.n+"</td><td>"+rub(x.sum)+"</td><td>"+esc(Object.keys(x.who).join(", "))+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="mut">Очередь пуста.</p>');
   if(blocked.length)h+='<h2 class="mt">Ждут реквизитов или на паузе</h2><div class="tw"><table><thead><tr><th>Партнёр</th><th>Продажа</th><th>Сумма</th><th>Почему не уходит</th></tr></thead><tbody>'+blocked.map(function(s){return'<tr class="rw" data-p="'+esc(s.code)+'"><td>'+esc(s.name)+"</td><td>"+dt(s.paidAt)+"</td><td>"+rub(s.commission)+"</td><td>"+(s.paused?"выплаты на паузе":"нет подтверждённых реквизитов")+"</td></tr>"}).join("")+"</tbody></table></div>";
   var r=range(),P=L.payouts.filter(function(x){var t=x.paidAt||x.requestedAt;return t>=r[0]&&t<r[1]});
@@ -160,6 +179,10 @@ function tabPo(){
   h+=P.length?'<div class="tw"><table><thead><tr><th>Дата продажи</th><th>Выплата ушла</th><th>Дней от продажи</th><th>Партнёр</th><th>Сумма</th><th>Статус</th><th>Номер в ЮKassa</th></tr></thead><tbody>'+P.map(function(x){return'<tr class="rw" data-p="'+esc(x.code)+'"><td>'+dt(x.saleAt)+"</td><td>"+dt(x.paidAt||x.requestedAt)+"</td><td>"+(x.daysFromSale==null?"—":x.daysFromSale)+"</td><td>"+esc(x.name)+"</td><td>"+rub(x.amount)+"</td><td>"+tag(PS,x.status)+(x.note?'<div class="mut">'+esc(x.note)+"</div>":"")+'</td><td class="mut">'+esc(x.id)+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="mut">Выплат за период нет.</p>';
   if(L.errors.length)h+='<h2 class="mt">Ошибки выплат</h2><ul class="rules">'+L.errors.map(function(e){return"<li>"+esc(e.k)+": "+esc(e.v)+"</li>"}).join("")+"</ul>";
   $("bd").innerHTML=h;$("per").onchange=function(){PER=this.value;tabPo()};
+  [].forEach.call(document.querySelectorAll("[data-np]"),function(b){b.onclick=function(){var x=M[+b.getAttribute("data-np")];b.disabled=true;b.textContent="Спрашиваю ФНС…";
+    fetch("/pay/partner/owner",{method:"POST",headers:{"X-Owner-Key":key,"Content-Type":"application/json"},body:JSON.stringify({action:"npd-check",nick:x.code})}).then(function(r){return r.json()}).then(function(r){if(r.ok)return reload().then(tabPo);b.disabled=false;b.textContent="Проверить статус";$("mpe").textContent=r.error||"Не получилось. Обнови страницу."}).catch(function(){$("mpe").textContent="Связь прервалась. Обнови страницу."})}});
+  [].forEach.call(document.querySelectorAll("[data-mp]"),function(b){b.onclick=function(){var x=M[+b.getAttribute("data-mp")];if(!confirm("Ты уже перевёл "+rub2(x.sum)+" на счёт: "+x.fio+"? Партнёру сразу уйдёт уведомление."))return;b.disabled=true;
+    fetch("/pay/partner/owner",{method:"POST",headers:{"X-Owner-Key":key,"Content-Type":"application/json"},body:JSON.stringify({action:"paid-manual",nick:x.code,ids:x.ids})}).then(function(r){return r.json()}).then(function(r){if(r.ok)return reload().then(tabPo);$("mpe").textContent=r.error||"Не получилось. Обнови страницу."}).catch(function(){$("mpe").textContent="Связь прервалась. Обнови страницу и проверь, отмечен ли перевод."})}});
   $("ycsv").onclick=function(){csv("vyplaty-"+ymd(Date.now())+".csv",["Дата продажи","Выплата ушла","Дней от продажи","Код партнёра","Партнёр","Сумма","Статус","Номер в ЮKassa"],P.map(function(x){return[dt(x.saleAt),dt(x.paidAt||x.requestedAt),x.daysFromSale==null?"":x.daysFromSale,x.code,x.name,Math.round(x.amount),(PS[x.status]||[x.status])[0],x.id]}))};
 }
 
@@ -177,10 +200,15 @@ function drawPartner(j){
   h+=kp([["Продаж",ok.length],["Возвратов",s.length-ok.length],["Начислено всего",rub(sum(["hold","ready","requested","paid"]))],["Выплачено",rub(sum(["paid"]))],["Ждёт 14 дней",rub(sum(["hold"]))],["К выплате и в пути",rub(sum(["ready","requested"]))]]);
   h+='<h2>Данные партнёра</h2><div class="pf">'+[["Код",p.code],["Почта",p.email],["Telegram",(p.tg||"—")+(p.tgConnected?" · уведомления подключены":" · уведомления не подключены")],["Где живёт",p.country||"—"],["Статус в анкете",TAX[p.tax]||p.tax||"—"],["ИНН из анкеты",p.inn||"—"],["Вступил",dt(p.created)],["Ссылка",p.link],["Маркировка",p.erid?"erid "+p.erid:"нет — ссылка не выдана"]].map(function(x){return"<div><span>"+esc(x[0])+"</span>"+esc(x[1])+"</div>"}).join("")+"</div>";
   h+='<p><button class="sm2" id="a-erid">'+(p.erid?"Изменить erid":"Вписать erid")+'</button><button class="sm2" id="a-pause">'+(p.paused?"Снять паузу":"Поставить выплаты на паузу")+'</button><button class="sm2" id="a-csv">Скачать продажи и выплаты в Excel</button></p>';
+  var o=j.ord;if(o){var OS={none:"данные не заполнены",work:"регистрируется",done:"зарегистрировано",error:"ошибка"},RS={work:"отправляется",done:"отправлен",skip:"нечего отправлять",error:"ошибка"};
+    h+='<h2 class="mt">Маркировка рекламы (ОРД)</h2><div class="pf">'+[["Состояние",(OS[o.state]||o.state)+(o.test?" · тестовый контур":"")],["ФИО",o.fio||"—"],["ИНН",o.inn||"—"],["Адрес регистрации",o.address||"—"],["Страницы",(o.pages||[]).join(", ")||"—"]].map(function(x){return"<div><span>"+esc(x[0])+"</span>"+esc(x[1])+"</div>"}).join("")+"</div>";
+    if(o.err)h+='<p class="mut">Ошибка ОРД: '+esc(o.err)+'</p>';
+    if(o.reports&&o.reports.length)h+='<div class="tw"><table><thead><tr><th>Месяц</th><th>Вознаграждение</th><th>Показы</th><th>Отчёт в ОРД</th></tr></thead><tbody>'+o.reports.map(function(r){return"<tr><td>"+esc(r.month)+"</td><td>"+rub(r.sum)+"</td><td>"+(r.imps||0)+' <span class="mut">('+esc(r.impsFrom||"")+")</span></td><td>"+esc(RS[r.state]||r.state)+(r.err?'<div class="mut">'+esc(r.err)+"</div>":"")+"</td></tr>"}).join("")+"</tbody></table></div>";
+    if(o.state==="error"||(o.reports||[]).some(function(r){return r.state==="error"}))h+='<p><button class="sm2" id="a-ord">Повторить отправку в ОРД</button></p>';}
   h+='<h2 class="mt">Получатель выплат</h2>';
-  h+=y?'<div class="pf">'+[["ФИО",y.fio],["ИНН",y.inn],["Статус",TAX[y.status]||y.status],["Карта",(y.card||"—")+(y.cardOk?"":" — банк не принял, ждём новую")],["Принял условия",dt(y.agreedAt)],["Выплаты на эту карту",y.holdUntil>now?"начнутся "+dt(y.holdUntil)+" (карта недавно изменена)":"идут"]].map(function(x){return"<div><span>"+esc(x[0])+"</span>"+esc(x[1])+"</div>"}).join("")+"</div>":'<p class="mut">Реквизитов пока нет: начисления копятся и уйдут сразу после того, как партнёр добавит и подтвердит реквизиты.</p>';
+  h+=y?'<div class="pf">'+[["ФИО",y.fio],["ИНН",y.inn],["Статус",TAX[y.status]||y.status],["Счёт или карта",(y.card||"—")+(y.cardOk?"":" — банк не принял, ждём новые реквизиты")],["Принял условия",dt(y.agreedAt)],["Выплаты на эту карту",y.holdUntil>now?"начнутся "+dt(y.holdUntil)+" (карта недавно изменена)":"идут"]].map(function(x){return"<div><span>"+esc(x[0])+"</span>"+esc(x[1])+"</div>"}).join("")+"</div>":'<p class="mut">Реквизитов пока нет: начисления копятся и уйдут сразу после того, как партнёр добавит и подтвердит реквизиты.</p>';
   var wait=s.filter(function(x){return x.status==="hold"||x.status==="ready"||x.status==="requested"});
-  h+='<h2 class="mt">Ожидают выплаты</h2>'+(wait.length?'<div class="tw"><table><thead><tr><th>Продажа</th><th>Сумма партнёру</th><th>Статус</th><th>Когда уйдёт выплата</th></tr></thead><tbody>'+wait.map(function(x){return"<tr><td>"+dt(x.paidAt)+"</td><td>"+rub(x.commission)+"</td><td>"+tag(SS,x.status)+"</td><td>"+(x.status==="hold"?d0(x.readyAt)+" (через "+Math.max(0,Math.ceil((x.readyAt-now)/DAY))+" дн.)":x.status==="ready"?(p.paused?"на паузе":y&&y.cardOk?"в ближайший час":"после добавления реквизитов"):"в пути")+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="mut">Ничего не ждёт выплаты.</p>');
+  h+='<h2 class="mt">Ожидают выплаты</h2>'+(wait.length?'<div class="tw"><table><thead><tr><th>Продажа</th><th>Сумма партнёру</th><th>Статус</th><th>Когда уйдёт выплата</th></tr></thead><tbody>'+wait.map(function(x){return"<tr><td>"+dt(x.paidAt)+"</td><td>"+rub(x.commission)+"</td><td>"+tag(SS,x.status)+"</td><td>"+(x.status==="hold"?d0(x.readyAt)+" (через "+Math.max(0,Math.ceil((x.readyAt-now)/DAY))+" дн.)":x.status==="ready"?(p.paused?"на паузе":y&&y.cardOk?(L&&L.payoutMode==="manual"?"ждёт твоего перевода":"в ближайший час"):"после добавления реквизитов"):"в пути")+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="mut">Ничего не ждёт выплаты.</p>');
   h+='<h2 class="mt">Продажи</h2>'+(s.length?'<div class="tw"><table><thead><tr><th>Дата оплаты</th><th>Продукт</th><th>Покупатель</th><th>Цена</th><th>Партнёру</th><th>Статус</th><th>Выплата</th></tr></thead><tbody>'+s.map(function(x){return"<tr><td>"+dt(x.paidAt)+"</td><td>"+esc(PR[x.product]||x.product||"—")+"</td><td>"+esc(x.buyer)+"</td><td>"+rub(x.amount)+"</td><td>"+rub(x.commission)+"</td><td>"+tag(SS,x.status)+"</td><td>"+(x.payoutAt?dt(x.payoutAt):'<span class="mut">—</span>')+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="mut">Продаж пока нет.</p>');
   h+='<h2 class="mt">Выплаты</h2>'+(j.payouts.length?'<div class="tw"><table><thead><tr><th>Отправлена</th><th>Зачислена</th><th>Сумма</th><th>Статус</th><th>Номер в ЮKassa</th></tr></thead><tbody>'+j.payouts.map(function(x){return"<tr><td>"+dt(x.requested_at)+"</td><td>"+dt(x.paid_at)+"</td><td>"+rub(x.amount)+"</td><td>"+tag(PS,x.status)+(x.note?'<div class="mut">'+esc(x.note)+"</div>":"")+'</td><td class="mut">'+esc(x.id)+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="mut">Выплат пока не было.</p>');
   h+='<h2 class="mt">Заметки</h2><textarea class="nt" id="ntx" placeholder="Заметка о партнёре: видна только тебе"></textarea><p><button class="sm2" id="nsv">Сохранить заметку</button></p>'+(j.notes.length?'<ul class="rules">'+j.notes.map(function(n){return"<li><span class=\"mut\">"+dt(n.t)+"</span><br>"+esc(n.text)+"</li>"}).join("")+"</ul>":"");
@@ -190,6 +218,7 @@ function drawPartner(j){
   $("bk").onclick=function(){history.length>1?history.back():location.hash="t/pa"};
   $("a-erid").onclick=function(){var v=prompt("erid для партнёра "+p.code+" (из ОРД):",p.erid||"");if(v)act({action:"erid",nick:p.code,erid:v.trim()},p.code)};
   $("a-pause").onclick=function(){if(confirm(p.paused?"Снять паузу? Накопленные выплаты уйдут в течение часа.":"Поставить выплаты партнёра на паузу?"))act({action:p.paused?"unpause":"pause",nick:p.code},p.code)};
+  var ao=$("a-ord");if(ao)ao.onclick=function(){act({action:"ord-retry",nick:p.code},p.code)};
   $("nsv").onclick=function(){var v=$("ntx").value.trim();if(v)act({action:"note",nick:p.code,text:v},p.code)};
   $("a-csv").onclick=function(){csv("partner-"+p.code+"-"+ymd(Date.now())+".csv",["Тип","Дата","Продукт","Цена","Сумма партнёру","Статус","Выплата / номер"],
     s.map(function(x){return["продажа",dt(x.paidAt),PR[x.product]||x.product,Math.round(x.amount),Math.round(x.commission),(SS[x.status]||[x.status])[0],x.payoutAt?dt(x.payoutAt):""]}).concat(j.payouts.map(function(x){return["выплата",dt(x.paid_at||x.requested_at),"","",Math.round(x.amount),(PS[x.status]||[x.status])[0],x.id]})))};
